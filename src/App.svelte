@@ -53,7 +53,7 @@
 
 <header>
   <a class="home" href="#letters" onclick={(e) => { e.preventDefault(); view = 'letters'; }} aria-label="Letters, naar het overzicht">
-    <span class="logo" aria-hidden="true">Aa</span>
+    <img class="logo" src="{import.meta.env.BASE_URL}logo.png" alt="" width="44" height="44" />
     <span class="brand">Letters</span>
   </a>
   <ProjectMenu />
@@ -91,11 +91,7 @@
   }
   .home { display: flex; align-items: center; gap: 10px; color: inherit; text-decoration: none; border-radius: 12px; }
   .home:focus-visible { outline: 3px solid var(--cobalt); outline-offset: 4px; }
-  .logo {
-    width: 38px; height: 38px; display: grid; place-items: center; flex: none;
-    border-radius: 52% 48% 46% 54% / 46% 54% 46% 54%; background-color: var(--coral); background-image: var(--grain-soft);
-    box-shadow: 3px 2px 0 var(--cobalt); color: #fff8ee; font-family: var(--font-display); font-weight: 600; font-size: 1rem;
-  }
+  .logo { width: 44px; height: 44px; flex: none; display: block; transform: rotate(-3deg); }
   .brand { font-family: var(--font-display); font-weight: 500; font-size: 1.4rem; letter-spacing: -0.01em; margin-right: 4px; }
   .source { margin-left: auto; color: var(--cobalt); font-size: 0.9rem; }
   main { padding-bottom: calc(84px + env(safe-area-inset-bottom)); }
