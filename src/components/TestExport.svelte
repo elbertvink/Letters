@@ -1,24 +1,36 @@
 <script>
-  import { onMount } from 'svelte';
-  import { buildFont, toOtf, toTtf, fileBaseName } from '../lib/font.js';
+  import { onDestroy } from 'svelte';
+  import { buildFont, toOtf, toTtf, textToSvg, fileBaseName } from '../lib/font.js';
   import { SAMPLE_TEXT } from '../lib/charsets.js';
+  import { download } from '../lib/download.js';
   import Showcase from './showcase/Showcase.svelte';
-  import { project, save, drawnCount, exportJson, importJson, resetProject } from '../lib/project.svelte.js';
+  import { project, save, drawnCount } from '../lib/project.svelte.js';
 
   let text = $state(SAMPLE_TEXT);
   let previewFamily = $state('');
   let busy = $state('');
   let message = $state('');
-  let fileInput;
   let face = null;
   let counter = 0;
+  let timer;
 
   const done = $derived(drawnCount());
 
-  async function refreshPreview() {
-    if (!done) { previewFamily = ''; return; }
+  // Rebuild the preview font whenever the drawings change (also after opening or resetting a project).
+  $effect(() => {
+    const glyphs = JSON.stringify(project.glyphs);
+    clearTimeout(timer);
+    timer = setTimeout(() => refreshPreview(JSON.parse(glyphs)), previewFamily ? 300 : 0);
+  });
+  onDestroy(() => clearTimeout(timer));
+
+  async function refreshPreview(glyphs) {
+    if (!drawnCount()) {
+      previewFamily = '';
+      return;
+    }
     try {
-      const buffer = toOtf(buildFont(project.name, $state.snapshot(project.glyphs)));
+      const buffer = toOtf(buildFont(project.name, glyphs));
       const family = `LettersPreview${++counter}`;
       const next = new FontFace(family, buffer);
       await next.load();
@@ -31,26 +43,18 @@
     }
   }
 
-  onMount(refreshPreview);
-
-  function download(buffer, ext, type) {
-    const url = URL.createObjectURL(new Blob([buffer], { type }));
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `${fileBaseName(project.name)}.${ext}`;
-    document.body.append(a);
-    a.click();
-    a.remove();
-    setTimeout(() => URL.revokeObjectURL(url), 2000);
+  function currentFont() {
+    return buildFont(project.name, $state.snapshot(project.glyphs));
   }
 
   async function exportFont(kind) {
     busy = kind;
     message = '';
     try {
-      const font = buildFont(project.name, $state.snapshot(project.glyphs));
-      if (kind === 'otf') download(toOtf(font), 'otf', 'font/otf');
-      else download(await toTtf(font), 'ttf', 'font/ttf');
+      const font = currentFont();
+      const name = fileBaseName(project.name);
+      if (kind === 'otf') download(toOtf(font), `${name}.otf`, 'font/otf');
+      else download(await toTtf(font), `${name}.ttf`, 'font/ttf');
     } catch (err) {
       message = 'Exporteren is mislukt: ' + err.message;
     } finally {
@@ -58,27 +62,13 @@
     }
   }
 
-  function saveProject() {
-    download(exportJson(), 'letters.json', 'application/json');
-  }
-
-  async function openProject(e) {
-    const file = e.currentTarget.files?.[0];
-    if (!file) return;
+  function exportSvg() {
+    message = '';
     try {
-      importJson(await file.text());
-      message = 'Project geopend.';
-      refreshPreview();
+      const svg = textToSvg(currentFont(), text.trim() || ' ', { size: 120, color: '#1e2430', maxWidth: 2000 });
+      download(svg, `${fileBaseName(project.name)}-tekst.svg`, 'image/svg+xml');
     } catch (err) {
-      message = 'Dit bestand kon niet worden geopend: ' + err.message;
-    }
-    e.currentTarget.value = '';
-  }
-
-  function startOver() {
-    if (confirm('Alle getekende letters wissen en opnieuw beginnen?')) {
-      resetProject();
-      refreshPreview();
+      message = 'De SVG kon niet worden gemaakt: ' + err.message;
     }
   }
 </script>
@@ -86,25 +76,31 @@
 <section class="test">
   <label class="name">
     Naam van je lettertype
-    <input class="field" bind:value={project.name} oninput={save} onchange={refreshPreview} maxlength="40" />
+    <input class="field" bind:value={project.name} oninput={save} maxlength="40" />
   </label>
 
-  <div class="card">
-    <div class="card-head">
-      <h2>Probeer het uit</h2>
-      <button onclick={refreshPreview} disabled={!done}>Vernieuwen</button>
+  <div class="card try">
+    <h2>Probeer het uit</h2>
+    <textarea
+      bind:value={text}
+      rows="4"
+      spellcheck="false"
+      style:font-family={previewFamily ? `'${previewFamily}', var(--font-ui)` : undefined}
+      aria-label="Voorbeeldtekst"
+    ></textarea>
+    <div class="try-foot">
+      <p class="hint">
+        {#if done}
+          Letters die je nog niet hebt getekend blijven leeg in je lettertype.
+        {:else}
+          Teken eerst een paar letters, dan verschijnt hier je eigen handschrift.
+        {/if}
+      </p>
+      <button onclick={exportSvg} disabled={!done}>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14" /></svg>
+        Download als SVG
+      </button>
     </div>
-    {#if done}
-      <textarea
-        bind:value={text}
-        rows="4"
-        style:font-family={previewFamily ? `'${previewFamily}', var(--font-ui)` : undefined}
-        aria-label="Voorbeeldtekst"
-      ></textarea>
-      <p class="hint">Letters die je nog niet hebt getekend blijven leeg in je lettertype.</p>
-    {:else}
-      <p class="hint">Teken eerst een paar letters, dan zie je hier je eigen lettertype.</p>
-    {/if}
   </div>
 
   {#if done}
@@ -127,17 +123,6 @@
     </div>
   </div>
 
-  <div class="card">
-    <h2>Project</h2>
-    <p class="hint">Bewaar je tekeningen als bestand, om later verder te gaan op een ander apparaat.</p>
-    <div class="row">
-      <button onclick={saveProject} disabled={!done}>Bewaar project</button>
-      <button onclick={() => fileInput.click()}>Open project</button>
-      <button class="danger" onclick={startOver} disabled={!done}>Opnieuw beginnen</button>
-    </div>
-    <input bind:this={fileInput} type="file" accept=".json,application/json" hidden onchange={openProject} />
-  </div>
-
   {#if message}<p class="message" role="status">{message}</p>{/if}
 </section>
 
@@ -145,14 +130,22 @@
   .test { padding: 12px 16px 28px; max-width: 720px; margin: 0 auto; display: flex; flex-direction: column; gap: 22px; }
   .name { display: flex; flex-direction: column; gap: 8px; font-weight: 600; }
   .name .field { font-weight: 400; }
-  .card-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
-  .card-head button { min-height: 40px; padding: 0 16px; font-size: 0.92rem; }
-  h2 { font-size: 1.3rem; margin: 0 0 8px; }
+  h2 { font-size: 1.3rem; margin: 0 0 12px; }
   textarea {
-    width: 100%; box-sizing: border-box; font-size: 2.2rem; line-height: 1.3; padding: 12px 14px; border-radius: 16px; margin-top: 8px;
-    border: 0; box-shadow: inset 0 0 0 2px var(--line); background: var(--paper); color: var(--ink); resize: vertical;
+    --moss: #4d5f32;
+    width: 100%; box-sizing: border-box; font-size: 2.2rem; line-height: 1.3; padding: 16px 18px; border-radius: 18px; margin: 0;
+    border: 0; background-color: var(--moss); background-image: var(--grain-soft); color: #fffdf6; resize: vertical;
+    box-shadow: 4px 4px 0 var(--sage); caret-color: var(--mustard);
   }
-  .hint { color: var(--muted); margin: 8px 0 14px; font-size: 0.95rem; line-height: 1.4; }
+  textarea::selection { background: var(--mustard); color: var(--ink); }
+  textarea:focus-visible { outline-color: var(--mustard); }
+  .try-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; margin-top: 12px; }
+  .try-foot .hint { flex: 1 1 220px; margin: 0; }
+  .try-foot button {
+    min-height: 44px; padding: 0 16px; display: inline-flex; align-items: center; gap: 8px; font-size: 0.95rem;
+  }
+  .try-foot svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+  .hint { color: var(--muted); margin: 0 0 14px; font-size: 0.95rem; line-height: 1.4; }
   .row { display: flex; flex-wrap: wrap; gap: 12px; }
   .row button { min-height: 50px; padding: 0 20px; flex: 1 1 auto; }
   .message { color: var(--danger); font-weight: 600; margin: 0; }

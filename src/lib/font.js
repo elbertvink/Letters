@@ -165,3 +165,43 @@ export async function toTtf(font) {
 export function fileBaseName(familyName) {
   return (familyName || 'mijn-handschrift').trim().replace(/[^\w-]+/g, '-').replace(/^-+|-+$/g, '') || 'lettertype';
 }
+
+// Our fonts have no kerning table, so opentype.js must not look for one.
+const NO_KERN = { kerning: false };
+
+/** Split text into lines no wider than maxWidth (in px at the given size); respects existing newlines. */
+export function wrapText(font, text, size, maxWidth) {
+  const lines = [];
+  for (const para of String(text).split('\n')) {
+    let line = '';
+    for (const word of para.split(/\s+/).filter(Boolean)) {
+      const next = line ? `${line} ${word}` : word;
+      if (line && font.getAdvanceWidth(next, size, NO_KERN) > maxWidth) {
+        lines.push(line);
+        line = word;
+      } else line = next;
+    }
+    lines.push(line);
+  }
+  return lines;
+}
+
+/**
+ * The text set in the user's font as a standalone SVG: real vector outlines, no font file needed.
+ * @param {opentype.Font} font
+ * @returns {string} SVG document
+ */
+export function textToSvg(font, text, { size = 96, color = '#1e2430', maxWidth = 1600, padding = 40 } = {}) {
+  const lineHeight = size * 1.25;
+  const lines = wrapText(font, text, size, maxWidth);
+  const ascent = (ASCENDER / EM) * size;
+  let width = 0;
+  const paths = lines.map((line, i) => {
+    width = Math.max(width, font.getAdvanceWidth(line, size, NO_KERN));
+    return font.getPath(line, padding, padding + ascent + i * lineHeight, size, NO_KERN).toPathData(2);
+  });
+  const w = Math.ceil(width + padding * 2);
+  const h = Math.ceil(padding * 2 + ascent + (lines.length - 1) * lineHeight + (-DESCENDER / EM) * size);
+  const body = paths.filter(Boolean).map((d) => `<path d="${d}"/>`).join('');
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}"><g fill="${color}">${body}</g></svg>`;
+}
