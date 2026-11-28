@@ -32,7 +32,6 @@
 
   // Type scale, like a brand book: nominal point sizes from big to small.
   const SCALE = [
-    { pt: 72, text: () => short },
     { pt: 48, text: () => words },
     { pt: 32, text: () => words },
     { pt: 24, text: () => 'ABCDEFGHIJKLMNOPQRSTUVWXYZ' },
