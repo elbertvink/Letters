@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import opentype from 'opentype.js';
-import { buildFont, toOtf, toTtf, strokeOutline as strokeOutlinePoints, glyphRings } from '../src/lib/font.js';
+import { buildFont, toOtf, toTtf, strokeOutline as strokeOutlinePoints, glyphRings, textToSvg, wrapText } from '../src/lib/font.js';
 
 const line = (x0, y0, x1, y1) => ({
   size: 60,
@@ -125,4 +125,20 @@ test('every point under the pen is ink, also where strokes overlap', () => {
       }
     }
   }
+});
+
+test('exports text as a standalone SVG with real outlines', () => {
+  const font = buildFont('Test Hand', glyphs);
+  const svg = textToSvg(font, 'Ao\nA', { size: 100, color: '#123456' });
+  assert.match(svg, /^<svg xmlns="http:\/\/www.w3.org\/2000\/svg"/);
+  assert.match(svg, /fill="#123456"/);
+  assert.equal((svg.match(/<path /g) || []).length, 2, 'one path per line');
+  assert.ok(!/NaN/.test(svg));
+});
+
+test('wraps long text by width and keeps newlines', () => {
+  const font = buildFont('Test Hand', glyphs);
+  const w = font.getAdvanceWidth('A A', 100, { kerning: false });
+  assert.deepEqual(wrapText(font, 'A A A A', 100, w + 1), ['A A', 'A A']);
+  assert.deepEqual(wrapText(font, 'A\n\nA', 100, 9999), ['A', '', 'A']);
 });

@@ -2,6 +2,7 @@
   import Overview from './components/Overview.svelte';
   import DrawPad from './components/DrawPad.svelte';
   import TestExport from './components/TestExport.svelte';
+  import ProjectMenu from './components/ProjectMenu.svelte';
 
   let view = $state('letters');
   let char = $state('A');
@@ -22,6 +23,7 @@
 <header>
   <span class="logo" aria-hidden="true">Aa</span>
   <span class="brand">Letters</span>
+  <ProjectMenu />
   <a class="source" href="https://github.com/elbertvink/letters" target="_blank" rel="noopener">Broncode</a>
 </header>
 
@@ -59,7 +61,7 @@
     border-radius: 52% 48% 46% 54% / 46% 54% 46% 54%; background-color: var(--coral); background-image: var(--grain-soft);
     box-shadow: 3px 2px 0 var(--cobalt); color: #fff8ee; font-family: var(--font-display); font-weight: 800; font-size: 1rem;
   }
-  .brand { font-family: var(--font-display); font-weight: 800; font-size: 1.35rem; }
+  .brand { font-family: var(--font-display); font-weight: 800; font-size: 1.35rem; margin-right: 4px; }
   .source { margin-left: auto; color: var(--cobalt); font-size: 0.9rem; }
   main { padding-bottom: calc(84px + env(safe-area-inset-bottom)); }
   nav { position: fixed; bottom: 0; left: 0; right: 0; z-index: 5; color: var(--nav-bg); }
