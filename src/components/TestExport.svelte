@@ -133,7 +133,7 @@
   }
   .write:focus-within { outline: 3px solid var(--mustard); outline-offset: 3px; }
   textarea {
-    width: 100%; box-sizing: border-box; font-size: 2.2rem; line-height: 1.3; padding: 16px 18px; border-radius: 18px; margin: 0;
+    width: 100%; box-sizing: border-box; font-family: var(--font-ui); font-size: 2.2rem; line-height: 1.3; padding: 16px 18px; border-radius: 18px; margin: 0;
     border: 0; background: transparent; color: #fffdf6; resize: vertical; caret-color: #fffdf6; text-shadow: 0 1px 2px rgba(40, 60, 35, 0.25);
   }
   textarea::selection { background: var(--mustard); color: var(--ink); }
