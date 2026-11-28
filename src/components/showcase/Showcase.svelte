@@ -135,9 +135,10 @@
 
 <style>
   .defs { position: absolute; width: 0; height: 0; }
+  /* At most two images side by side, on every screen size. */
   .board { columns: 2; column-gap: 12px; }
   @media (min-width: 640px) {
-    .board { columns: 3; column-gap: 14px; }
+    .board { column-gap: 16px; }
   }
   .tile { break-inside: avoid; margin: 0 0 14px; }
   .tile:nth-child(3n + 1) .photo { transform: rotate(-0.6deg); }
