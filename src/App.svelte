@@ -112,6 +112,6 @@
     background: var(--mustard); box-shadow: 2px 1px 0 var(--coral);
   }
   nav button:active { transform: none; }
-  nav svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+  nav button svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
   nav button:focus-visible { outline-color: var(--mustard); outline-offset: -4px; }
 </style>
