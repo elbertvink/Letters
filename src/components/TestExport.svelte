@@ -2,6 +2,7 @@
   import { onMount } from 'svelte';
   import { buildFont, toOtf, toTtf, fileBaseName } from '../lib/font.js';
   import { SAMPLE_TEXT } from '../lib/charsets.js';
+  import Showcase from './showcase/Showcase.svelte';
   import { project, save, drawnCount, exportJson, importJson, resetProject } from '../lib/project.svelte.js';
 
   let text = $state(SAMPLE_TEXT);
@@ -105,6 +106,13 @@
       <p class="hint">Teken eerst een paar letters, dan zie je hier je eigen lettertype.</p>
     {/if}
   </div>
+
+  {#if done}
+    <div class="card">
+      <h2>Zo ziet het eruit</h2>
+      <Showcase family={previewFamily} {text} />
+    </div>
+  {/if}
 
   <div class="card">
     <h2>Downloaden</h2>
