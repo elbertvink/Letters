@@ -1,9 +1,7 @@
 <script>
-  import { strokeOutline, outlineToSvg } from '../lib/font.js';
+  import { glyphSvg } from '../lib/font.js';
   let { strokes = [] } = $props();
-  const paths = $derived(strokes.map((s) => outlineToSvg(strokeOutline(s))));
+  const d = $derived(glyphSvg(strokes));
 </script>
 
-{#each paths as d}
-  <path {d} />
-{/each}
+{#if d}<path {d} />{/if}

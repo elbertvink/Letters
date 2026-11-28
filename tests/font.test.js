@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import opentype from 'opentype.js';
-import { buildFont, toOtf, toTtf } from '../src/lib/font.js';
+import { buildFont, toOtf, toTtf, strokeOutline as strokeOutlinePoints, glyphRings } from '../src/lib/font.js';
 
 const line = (x0, y0, x1, y1) => ({
   size: 60,
@@ -29,4 +29,100 @@ test('converts to a valid TrueType font', async () => {
   const font = opentype.parse(ttf);
   assert.equal(font.outlinesFormat, 'truetype');
   assert.ok(font.charToGlyph('A').path.commands.length > 0);
+});
+
+// Winding number of a point against a glyph's contours (curves flattened into short lines).
+function winding(glyph, [px, py]) {
+  let w = 0;
+  let start = null;
+  let prev = null;
+  const edge = (a, b) => {
+    if (a[1] <= py && b[1] > py && (b[0] - a[0]) * (py - a[1]) - (px - a[0]) * (b[1] - a[1]) > 0) w++;
+    else if (a[1] > py && b[1] <= py && (b[0] - a[0]) * (py - a[1]) - (px - a[0]) * (b[1] - a[1]) < 0) w--;
+  };
+  for (const c of glyph.path.commands) {
+    if (c.type === 'M') { start = prev = [c.x, c.y]; }
+    else if (c.type === 'Z') { edge(prev, start); prev = start; }
+    else {
+      // Sample the curve so the check follows the real outline, not just its end points.
+      const steps = c.type === 'L' ? 1 : 8;
+      for (let i = 1; i <= steps; i++) {
+        const t = i / steps;
+        const u = 1 - t;
+        let p;
+        if (c.type === 'C') {
+          p = [
+            u * u * u * prev[0] + 3 * u * u * t * c.x1 + 3 * u * t * t * c.x2 + t * t * t * c.x,
+            u * u * u * prev[1] + 3 * u * u * t * c.y1 + 3 * u * t * t * c.y2 + t * t * t * c.y,
+          ];
+        } else if (c.type === 'Q') {
+          p = [u * u * prev[0] + 2 * u * t * c.x1 + t * t * c.x, u * u * prev[1] + 2 * u * t * c.y1 + t * t * c.y];
+        } else {
+          p = [c.x, c.y];
+        }
+        edge(prev, p);
+        prev = p;
+      }
+    }
+  }
+  return w;
+}
+
+// Winding number of a point against plain polygons.
+function ringWinding(rings, [px, py]) {
+  let w = 0;
+  for (const r of rings) {
+    for (let i = 0; i < r.length; i++) {
+      const a = r[i];
+      const b = r[(i + 1) % r.length];
+      const c = (b[0] - a[0]) * (py - a[1]) - (px - a[0]) * (b[1] - a[1]);
+      if (a[1] <= py && b[1] > py && c > 0) w++;
+      else if (a[1] > py && b[1] <= py && c < 0) w--;
+    }
+  }
+  return w;
+}
+
+// Small deterministic random generator so failures are reproducible.
+function rng(seed) {
+  return () => ((seed = (seed * 1664525 + 1013904223) >>> 0) / 2 ** 32);
+}
+
+test('every point under the pen is ink, also where strokes overlap', () => {
+  const rand = rng(42);
+  for (let round = 0; round < 40; round++) {
+    const strokes = [];
+    for (let s = 0; s < 4; s++) {
+      // Wobbly strokes with sudden turns and uneven speed, like real hand drawing.
+      let x = 150 + rand() * 600;
+      let y = 150 + rand() * 500;
+      let angle = rand() * Math.PI * 2;
+      const points = [];
+      const n = 3 + Math.floor(rand() * 25);
+      for (let i = 0; i < n; i++) {
+        points.push([x, y, 0.5]);
+        angle += (rand() - 0.5) * (i < 3 ? 3 : 1);
+        const step = 5 + rand() * 40;
+        x = Math.min(950, Math.max(50, x + Math.cos(angle) * step));
+        y = Math.min(950, Math.max(50, y + Math.sin(angle) * step));
+      }
+      strokes.push({ size: 40 + rand() * 80, pen: false, points });
+    }
+    const glyph = opentype.parse(toOtf(buildFont('Test', { A: { strokes } }))).charToGlyph('A');
+    // What the drawing pad shows: each stroke outline filled on its own (nonzero rule).
+    const outlines = strokes.map((st) => strokeOutlinePoints(st));
+    const shown = (p) => outlines.some((o) => ringWinding([o], p) !== 0);
+    // The horizontal shift the font applies to every letter.
+    let minX = Infinity;
+    for (const r of glyphRings(strokes)) for (const [x] of r) minX = Math.min(minX, x);
+    const shift = 40 - minX; // the font starts every letter at a 40-unit side bearing
+    for (let gx = 0; gx <= 1000; gx += 10) {
+      for (let gy = 0; gy <= 1000; gy += 10) {
+        // Only points clearly inside the ink, so curve smoothing at the edges does not matter.
+        const deep = [[0, 0], [12, 0], [-12, 0], [0, 12], [0, -12]].every(([dx, dy]) => shown([gx + dx, gy + dy]));
+        if (!deep) continue;
+        assert.notEqual(winding(glyph, [gx + shift, 750 - gy]), 0, `round ${round}: ${gx},${gy} is drawn but missing from the font`);
+      }
+    }
+  }
 });

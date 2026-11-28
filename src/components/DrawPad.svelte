@@ -1,6 +1,6 @@
 <script>
   import { ALL_CHARS } from '../lib/charsets.js';
-  import { BASELINE, X_HEIGHT, CAP_HEIGHT, EM, strokeOutline, outlineToSvg } from '../lib/font.js';
+  import { BASELINE, X_HEIGHT, CAP_HEIGHT, EM, glyphSvg } from '../lib/font.js';
   import { project, strokesOf, addStroke, undoStroke, clearGlyph, save } from '../lib/project.svelte.js';
   import GlyphShape from './GlyphShape.svelte';
 
@@ -14,7 +14,7 @@
 
   const index = $derived(ALL_CHARS.indexOf(char));
   const strokes = $derived(project.glyphs[char]?.strokes ?? []);
-  const livePath = $derived(current ? outlineToSvg(strokeOutline(current)) : '');
+  const livePath = $derived(current ? glyphSvg([current]) : '');
 
   function toPoint(e) {
     const r = svg.getBoundingClientRect();

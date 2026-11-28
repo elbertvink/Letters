@@ -26,7 +26,8 @@
   "dependencies": {
     "fonteditor-core": "^2.6.3",
     "opentype.js": "^2.0.0",
-    "perfect-freehand": "^1.2.3"
+    "perfect-freehand": "^1.2.3",
+    "polygon-clipping": "^0.15.7"
   },
   "private": true,
   "type": "module"
