@@ -16,7 +16,9 @@
 
   const MIN_SIZE = 20;
   const MAX_SIZE = 140;
-  const sizeFill = $derived(`${((project.size - MIN_SIZE) / (MAX_SIZE - MIN_SIZE)) * 100}%`);
+  const sizeFrac = $derived((project.size - MIN_SIZE) / (MAX_SIZE - MIN_SIZE));
+  const sizeFill = $derived(`${sizeFrac * 100}%`);
+  const sizeLabel = $derived(Math.round(Number(project.size)));
 
   function sizeInput() {
     clearTimeout(sizingTimer);
@@ -147,6 +149,7 @@
     <div class="size">
       <label for="pen-size" class="visually-hidden">Pendikte</label>
       <span class="dot small" aria-hidden="true"></span>
+      <div class="track">
       <input
         id="pen-size"
         type="range"
@@ -160,7 +163,10 @@
         onpointerup={sizeDone}
         onblur={sizeDone}
         style:--fill={sizeFill}
+        aria-valuetext="{sizeLabel}"
       />
+      <output for="pen-size" class="value" style:--frac={sizeFrac} aria-hidden="true">{sizeLabel}</output>
+      </div>
       <span class="dot big" aria-hidden="true"></span>
     </div>
   </div>
@@ -200,7 +206,15 @@
   .pen-preview .ring { fill: none; stroke: var(--ink); stroke-width: 3; stroke-dasharray: 10 10; }
   .tools { display: flex; align-items: center; gap: 8px; }
   .size { flex: 1; display: flex; align-items: center; gap: 8px; margin-left: 6px; min-width: 0; }
-  .size input { flex: 1; min-width: 0; }
+  .track { position: relative; flex: 1; min-width: 0; display: flex; }
+  .track input { flex: 1; min-width: 0; height: 40px; }
+  /* Bigger thumb on this slider, with the pen size printed on it. */
+  .track input::-webkit-slider-thumb { width: 36px; height: 36px; margin-top: -14px; }
+  .track input::-moz-range-thumb { width: 36px; height: 36px; }
+  .value {
+    position: absolute; top: 50%; left: calc(18px + (100% - 36px) * var(--frac)); transform: translate(-50%, -50%);
+    pointer-events: none; color: #fff8ee; font-size: 0.8rem; font-weight: 600; font-variant-numeric: tabular-nums; line-height: 1;
+  }
   .dot { display: inline-block; flex: none; border-radius: 50%; background: var(--cobalt); }
   .dot.small { width: 6px; height: 6px; }
   .dot.big { width: 16px; height: 16px; }
