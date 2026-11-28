@@ -24,7 +24,8 @@
     .map((ids) => ids.map((id) => ({ id, ...T[id] })));
   const BASE = import.meta.env.BASE_URL;
 
-  const fontFamily = $derived(family ? `'${family}', cursive` : 'cursive');
+  // Letters not drawn yet fall back to the app's own calm sans, never to a decorative system script.
+  const fontFamily = $derived(family ? `'${family}', 'Work Sans', sans-serif` : `'Work Sans', sans-serif`);
   const words = $derived(text.trim() || 'Schrijf hier je eigen tekst');
   // The open-sky and pattern tiles get one short line; cards and paper get the whole text.
   const short = $derived((words.match(/^[^.!?\n]+[.!?]?/)?.[0] ?? words).trim());
@@ -85,7 +86,11 @@
         {#if t.bg}
           <div class="gradient" style:background={t.bg}></div>
         {:else}
-          <img src="{BASE}moodboard/{t.id}.webp" alt="" width={t.w} height={t.h} loading="lazy" decoding="async" />
+          <!-- JPEG fallback for Safari before 14 (iOS 12/13), which can't show WebP. -->
+          <picture>
+            <source srcset="{BASE}moodboard/{t.id}.webp" type="image/webp" />
+            <img src="{BASE}moodboard/{t.id}.jpg" alt="" width={t.w} height={t.h} loading="lazy" decoding="async" />
+          </picture>
         {/if}
         <div
           class="frame"
@@ -135,6 +140,7 @@
     .photo { height: 0; padding-bottom: var(--ratio); }
     .photo img { position: absolute; top: 0; left: 0; }
   }
+  .photo picture { display: block; width: 100%; height: 100%; }
   .photo img { display: block; width: 100%; height: 100%; object-fit: cover; }
   .gradient { position: absolute; top: 0; left: 0; width: 100%; height: 100%; }
   .gradient::after { content: ''; position: absolute; top: 0; left: 0; width: 100%; height: 100%; background-image: var(--grain); opacity: 0.35; mix-blend-mode: soft-light; }
