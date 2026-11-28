@@ -32,6 +32,7 @@ npm run build    # productie-build in dist/
 | --- | --- | --- |
 | UI | [Svelte 5](https://svelte.dev) + [Vite](https://vite.dev) | MIT |
 | Vloeiende penstreken | [perfect-freehand](https://github.com/steveruizok/perfect-freehand) | MIT |
+| Streken samenvoegen | [polygon-clipping](https://github.com/mfogel/polygon-clipping) | MIT |
 | OTF maken | [opentype.js](https://github.com/opentypejs/opentype.js) | MIT |
 | TTF maken | [fonteditor-core](https://github.com/kekee000/fonteditor-core) | MIT |
 | Offline / installeerbaar | [vite-plugin-pwa](https://github.com/vite-pwa/vite-plugin-pwa) | MIT |
