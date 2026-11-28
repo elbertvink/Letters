@@ -210,8 +210,14 @@
   .canvas-wrap { grid-area: canvas; container-type: size; display: grid; place-items: center; min-height: 0; }
   .sheet { position: relative; width: min(100cqw, 100cqh); }
   /* Ghost-letter toggle in the top-right corner of the drawing area. */
-  .guide-btn { position: absolute; top: 12px; right: 12px; }
-  .guide-btn:not([aria-pressed='true']) { background-color: var(--surface); box-shadow: inset 0 0 0 2px var(--line-strong); color: var(--muted); }
+  /* Ghost-letter toggle: small and quiet in the corner. On = ink icon on paper, off = faded. */
+  .guide-btn {
+    position: absolute; top: 10px; right: 10px; width: 40px; height: 40px;
+    background: color-mix(in srgb, var(--paper) 80%, transparent); box-shadow: inset 0 0 0 1.5px var(--line-strong); color: var(--muted);
+  }
+  .guide-btn svg { width: 20px; height: 20px; stroke-width: 2; }
+  .guide-btn[aria-pressed='true'] { background: color-mix(in srgb, var(--paper) 80%, transparent); color: var(--cobalt); box-shadow: inset 0 0 0 1.5px var(--line-strong); }
+  .guide-btn:not([aria-pressed='true']) { opacity: 0.6; }
   .confirm { border: 0; color: var(--ink); max-width: min(360px, calc(100vw - 48px)); box-sizing: border-box; padding: 0; }
   .confirm form { padding: 22px; }
   .confirm::backdrop { background: rgba(30, 36, 48, 0.45); }
