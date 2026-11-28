@@ -104,6 +104,12 @@
   </div>
 
   {#if message}<p class="message" role="status">{message}</p>{/if}
+
+  <p class="credits">
+    {t('credits')}
+    <a href="https://www.pexels.com/photo/7957637/" target="_blank" rel="noopener">Eva Bronzini</a>
+    {t('via')} (<a href="https://www.pexels.com/license/" target="_blank" rel="noopener">{t('license')}</a>). {t('otherImages')}
+  </p>
 </section>
 
 <style>
@@ -122,4 +128,6 @@
   .row { display: flex; flex-wrap: wrap; gap: 12px; }
   .row button { min-height: 50px; padding: 0 20px; flex: 1 1 auto; }
   .message { color: var(--danger); font-weight: 600; margin: 0; }
+  .credits { margin-bottom: 0; font-size: 0.75rem; color: var(--muted); line-height: 1.4; }
+  .credits a { color: inherit; }
 </style>
