@@ -4,7 +4,7 @@
 
   import { t } from '../../lib/i18n.svelte.js';
 
-  let { family = '', text = '' } = $props();
+  let { family = '', text = $bindable(''), missing = 0, total = 0 } = $props();
 
   // Frames are percentages of the image (left, top, right, bottom), measured on the photo itself.
   const T = {
@@ -32,7 +32,6 @@
 
   // Type scale, like a brand book: nominal point sizes from big to small.
   const SCALE = [
-    { pt: 72, text: () => short },
     { pt: 48, text: () => words },
     { pt: 32, text: () => words },
     { pt: 24, text: () => 'ABCDEFGHIJKLMNOPQRSTUVWXYZ' },
@@ -89,7 +88,15 @@
 
 <div class="board" style:--mb-font={fontFamily}>
   <figure class="tile scale" aria-label={t('typeScale')}>
-    <figcaption>{t('typeScale')}</figcaption>
+    <figcaption>
+      <span>{t('typeScale')}</span>
+      <span class="missing" class:complete={!missing}>{missing ? t('missing', { missing, total }) : t('allDrawn', { total })}</span>
+    </figcaption>
+    <!-- The biggest size is the text field itself: type here and every tile follows. -->
+    <label class="step edit">
+      <span class="pt">72</span>
+      <input class="sample" style:--pt="72" bind:value={text} placeholder={t('sampleEmpty')} spellcheck="false" aria-label={t('sampleLabel')} />
+    </label>
     {#each SCALE as step (step.pt)}
       <div class="step">
         <span class="pt">{step.pt}</span>
@@ -133,11 +140,6 @@
 
 </div>
 
-<p class="credits">
-  {t('credits')}
-  <a href="https://www.pexels.com/photo/7957637/" target="_blank" rel="noopener">Eva Bronzini</a>
-  {t('via')} (<a href="https://www.pexels.com/license/" target="_blank" rel="noopener">{t('license')}</a>). {t('otherImages')}
-</p>
 
 <style>
   .defs { position: absolute; width: 0; height: 0; }
@@ -177,15 +179,26 @@
     flex: none; container-type: inline-size; background-color: #f7efe1; background-image: var(--grain-soft); color: #1e2430;
     border-radius: 14px; padding: 20px 0 10px 20px; box-shadow: 3px 3px 0 var(--line); overflow: hidden;
   }
-  .scale figcaption { font: 600 0.72rem var(--font-ui); letter-spacing: 0.08em; text-transform: uppercase; color: #8a7f6c; margin: 0 0 4px; }
+  .scale figcaption {
+    display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 4px 12px; padding-right: 20px; margin: 0 0 4px;
+    font: 600 0.72rem var(--font-ui); letter-spacing: 0.08em; text-transform: uppercase; color: #8a7f6c;
+  }
+  .missing { text-transform: none; letter-spacing: 0; font-size: 0.8rem; color: #a8432c; }
+  .missing.complete { color: #3f7a50; }
+  /* The editable line looks like the others, with a dashed underline that says "type here". */
+  .edit { cursor: text; }
+  input.sample {
+    border: 0; margin: 0; padding: 0 20px 2px 0; background: transparent; color: inherit; -webkit-mask-image: none; mask-image: none;
+    border-bottom: 2px dashed rgba(30, 36, 48, 0.18); border-radius: 0; width: auto; margin-right: 20px; padding-right: 0; box-sizing: border-box; text-overflow: ellipsis;
+  }
+  input.sample:focus { outline: none; border-bottom-color: #e4553f; }
+  input.sample::placeholder { color: rgba(30, 36, 48, 0.3); }
   .step { display: flex; align-items: baseline; border-top: 1px solid rgba(30, 36, 48, 0.12); padding: 14px 0 12px; }
-  .step:first-of-type { border-top: 0; }
+  .step.edit { border-top: 0; }
   .pt { flex: none; width: 34px; font: 500 0.7rem var(--font-ui); color: #8a7f6c; font-variant-numeric: tabular-nums; }
   .sample {
     flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; font-family: var(--mb-font); line-height: 1.15;
     font-size: calc(var(--pt) * 0.6px); font-size: max(9px, calc(var(--pt) * 0.125cqw));
     -webkit-mask-image: linear-gradient(90deg, #000 85%, transparent); mask-image: linear-gradient(90deg, #000 85%, transparent);
   }
-  .credits { margin: 4px 0 0; font-size: 0.75rem; color: var(--muted); line-height: 1.4; }
-  .credits a { color: inherit; }
 </style>
