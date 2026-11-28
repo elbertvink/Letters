@@ -107,8 +107,10 @@
 </section>
 
 <style>
-  .test { padding: 12px 16px 28px; max-width: 720px; margin: 0 auto; display: flex; flex-direction: column; gap: 22px; }
-  @media (min-width: 768px) { .test { max-width: 960px; padding: 20px 32px 36px; gap: 28px; } }
+  .test { padding: 12px 16px 28px; max-width: 720px; margin: 0 auto; display: flex; flex-direction: column; }
+  /* Margins, not flex gap: Safari before 14.1 (iOS 12) ignores gap on flexbox. */
+  .test > * + * { margin-top: 22px; }
+  @media (min-width: 768px) { .test { max-width: 960px; padding: 20px 32px 36px; } .test > * + * { margin-top: 28px; } }
   .name { display: flex; flex-direction: column; gap: 8px; font-weight: 600; margin: 0 0 16px; }
   .name .field { font-weight: 400; }
   h2 { font-size: 1.3rem; margin: 0 0 12px; }
