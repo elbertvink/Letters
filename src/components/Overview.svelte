@@ -71,4 +71,14 @@
   .tile svg { position: absolute; inset: 8px; width: calc(100% - 16px); height: calc(100% - 16px); fill: var(--ink); }
   .label { position: absolute; top: 4px; left: 8px; font-size: 0.68rem; color: var(--muted); }
   .ghost { font-family: var(--font-display); font-size: 1.7rem; color: var(--line-strong); }
+  /* Tablets: more breathing room and bigger tiles. */
+  @media (min-width: 768px) {
+    .overview { padding: 16px 32px 32px; }
+    .intro h1 { font-size: 2.4rem; }
+    .intro p { font-size: 1.1rem; }
+    h2 { font-size: 1.35rem; margin-top: 32px; }
+    .grid { grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); gap: 14px; }
+    .ghost { font-size: 2.3rem; }
+    .label { font-size: 0.78rem; }
+  }
 </style>

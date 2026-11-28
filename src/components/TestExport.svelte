@@ -89,13 +89,7 @@
       aria-label="Voorbeeldtekst"
     ></textarea>
     <div class="try-foot">
-      <p class="hint">
-        {#if done}
-          Letters die je nog niet hebt getekend blijven leeg in je lettertype.
-        {:else}
-          Teken eerst een paar letters, dan verschijnt hier je eigen handschrift.
-        {/if}
-      </p>
+      {#if !done}<p class="hint">Teken eerst een paar letters, dan verschijnt hier je eigen handschrift.</p>{/if}
       <button onclick={exportSvg} disabled={!done}>
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14" /></svg>
         Download als SVG
@@ -128,6 +122,7 @@
 
 <style>
   .test { padding: 12px 16px 28px; max-width: 720px; margin: 0 auto; display: flex; flex-direction: column; gap: 22px; }
+  @media (min-width: 768px) { .test { max-width: 960px; padding: 20px 32px 36px; gap: 28px; } }
   .name { display: flex; flex-direction: column; gap: 8px; font-weight: 600; }
   .name .field { font-weight: 400; }
   h2 { font-size: 1.3rem; margin: 0 0 12px; }
