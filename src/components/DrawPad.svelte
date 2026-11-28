@@ -7,6 +7,7 @@
   let { char = $bindable() } = $props();
 
   let svg;
+  let confirmDlg;
   let current = $state(null); // stroke being drawn right now
   let activePointer = null;
   let penSeen = false; // once a stylus is used, ignore touches (palm rejection)
@@ -72,6 +73,7 @@
   }
 
   function onkey(e) {
+    if (confirmDlg?.open) return;
     if ((e.ctrlKey || e.metaKey) && e.key === 'z') { e.preventDefault(); undoStroke(char); }
     else if (e.key === 'ArrowRight') go(1);
     else if (e.key === 'ArrowLeft') go(-1);
@@ -95,6 +97,7 @@
   </div>
 
   <div class="canvas-wrap">
+    <div class="sheet">
     <svg
       bind:this={svg}
       class="canvas"
@@ -128,23 +131,24 @@
         </g>
       {/if}
     </svg>
-  </div>
-
-  <div class="tools">
-    <button class="icon-btn" onclick={() => undoStroke(char)} disabled={!strokes.length} aria-label="Ongedaan maken" title="Ongedaan maken">
-      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14L4 9l5-5" /><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11" /></svg>
-    </button>
-    <button class="icon-btn" onclick={() => clearGlyph(char)} disabled={!strokes.length} aria-label="Letter wissen" title="Letter wissen">
-      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3" /></svg>
-    </button>
     <button
-      class="icon-btn"
+      class="icon-btn guide-btn"
       onclick={() => (showGuide = !showGuide)}
       aria-pressed={showGuide}
       aria-label="Voorbeeldletter tonen"
       title="Voorbeeldletter tonen"
     >
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20L12 4l7 16M8 14h8" stroke-dasharray="3 2.4" /></svg>
+    </button>
+    </div>
+  </div>
+
+  <div class="tools">
+    <button class="icon-btn" onclick={() => undoStroke(char)} disabled={!strokes.length} aria-label="Ongedaan maken" title="Ongedaan maken">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14L4 9l5-5" /><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11" /></svg>
+    </button>
+    <button class="icon-btn" onclick={() => confirmDlg.showModal()} disabled={!strokes.length} aria-label="Letter wissen" title="Letter wissen">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3" /></svg>
     </button>
     <div class="size">
       <label for="pen-size" class="visually-hidden">Pendikte</label>
@@ -171,6 +175,17 @@
     </div>
   </div>
 
+  <dialog bind:this={confirmDlg} class="confirm card" aria-labelledby="confirm-title" onclick={(e) => e.target === confirmDlg && confirmDlg.close()}>
+    <form method="dialog">
+      <h2 id="confirm-title">{char} helemaal wissen?</h2>
+      <p>Alle lijnen van deze letter verdwijnen. Dit kun je niet ongedaan maken.</p>
+      <div class="confirm-actions">
+        <button value="cancel" autofocus>Annuleren</button>
+        <button value="ok" class="primary" onclick={() => clearGlyph(char)}>Wissen</button>
+      </div>
+    </form>
+  </dialog>
+
   <button class="primary next" onclick={() => go(1)}>
     Volgende letter
     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" /></svg>
@@ -193,8 +208,19 @@
   .title small { color: var(--muted); }
   .top { grid-area: top; }
   .canvas-wrap { grid-area: canvas; container-type: size; display: grid; place-items: center; min-height: 0; }
+  .sheet { position: relative; width: min(100cqw, 100cqh); }
+  /* Ghost-letter toggle in the top-right corner of the drawing area. */
+  .guide-btn { position: absolute; top: 12px; right: 12px; }
+  .guide-btn:not([aria-pressed='true']) { background-color: var(--surface); box-shadow: inset 0 0 0 2px var(--line-strong); color: var(--muted); }
+  .confirm { border: 0; color: var(--ink); max-width: min(360px, calc(100vw - 48px)); box-sizing: border-box; padding: 0; }
+  .confirm form { padding: 22px; }
+  .confirm::backdrop { background: rgba(30, 36, 48, 0.45); }
+  .confirm h2 { margin: 0 0 8px; font-size: 1.4rem; }
+  .confirm p { margin: 0 0 20px; color: var(--muted); line-height: 1.45; }
+  .confirm-actions { display: flex; gap: 10px; justify-content: flex-end; }
+  .confirm-actions button { min-height: 46px; padding: 0 20px; }
   .canvas {
-    display: block; width: min(100cqw, 100cqh); height: auto; aspect-ratio: 1; border-radius: 28px; touch-action: none; user-select: none; -webkit-user-select: none;
+    display: block; width: 100%; height: auto; aspect-ratio: 1; border-radius: 28px; touch-action: none; user-select: none; -webkit-user-select: none;
     cursor: crosshair; background-color: var(--paper);
     background-image: radial-gradient(var(--dots) 1.3px, transparent 1.5px); background-size: 5.2% 5.2%; background-position: center;
     box-shadow: 5px 5px 0 var(--pink);
@@ -236,7 +262,7 @@
     /* Square: as tall as the pad allows, as wide as the screen next to the controls allows. */
     .canvas-wrap { width: min(calc(100vw - 300px - 76px), calc(100dvh - var(--chrome) - 28px)); }
     .top { padding-top: 12px; }
-    .tools { flex-wrap: wrap; justify-content: space-between; }
+    .tools { flex-wrap: wrap; gap: 12px; }
     .size { flex: 1 0 100%; margin: 4px 0 0; }
     .next { align-self: end; }
   }
