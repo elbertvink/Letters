@@ -132,7 +132,7 @@
     .edge { display: none; }
     .tabs-row {
       padding: 0 10px; border-radius: 30px 24px 32px 22px / 26px 32px 22px 30px; transform: rotate(-0.6deg);
-      box-shadow: 4px 4px 0 var(--mustard), 6px 7px 0 var(--coral);
+      box-shadow: 4px 4px 0 var(--mustard);
     }
     nav button { min-height: 66px; }
     nav button svg, nav button span { transform: rotate(0.6deg); }
