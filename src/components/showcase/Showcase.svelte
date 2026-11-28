@@ -60,7 +60,7 @@
 </svg>
 
 <div class="showcase" style:--sc-ink={color} style:--sc-size={size} style:--sc-font={fontFamily}>
-  <div class="scenes" role="tablist" aria-label="Voorbeeld kiezen">
+  <div class="scenes tabs" role="tablist" aria-label="Voorbeeld kiezen">
     {#each SCENES as s}
       <button role="tab" aria-selected={sceneId === s.id} class:on={sceneId === s.id} onclick={() => choose(s)}>{s.label}</button>
     {/each}
@@ -108,7 +108,7 @@
   <div class="controls">
     <label class="size">
       <span>Grootte</span>
-      <input type="range" min="16" max="160" step="2" bind:value={size} aria-label="Lettergrootte" />
+      <input type="range" min="16" max="160" step="2" bind:value={size} aria-label="Lettergrootte" style:--fill="{((size - 16) / 144) * 100}%" />
       <output>{size}</output>
     </label>
     <div class="colors" role="group" aria-label="Kleur">
@@ -135,24 +135,16 @@
 <style>
   .defs { position: absolute; width: 0; height: 0; }
   .showcase {
-    --sc-ui-text: #2b2825;
-    --sc-ui-muted: #7a746b;
-    --sc-ui-line: #ddd6c9;
-    --sc-ui-chip: #f1ece3;
-    --sc-ui-chip-on: #2b2825;
-    display: flex; flex-direction: column; gap: 12px;
-  }
-  @media (prefers-color-scheme: dark) {
-    .showcase { --sc-ui-text: #efe9df; --sc-ui-muted: #a59f94; --sc-ui-line: #3a3530; --sc-ui-chip: #2b2825; --sc-ui-chip-on: #efe9df; }
+    --sc-ui-text: var(--ink);
+    --sc-ui-muted: var(--muted);
+    --sc-ui-line: var(--line);
+    --sc-ui-chip: var(--chip);
+    --sc-ui-chip-on: var(--ink);
+    display: flex; flex-direction: column; gap: 14px;
   }
 
-  /* Scene picker */
-  .scenes { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; margin: 0 -2px; padding: 2px; }
-  .scenes button {
-    flex: none; border: 1px solid var(--sc-ui-line); background: var(--sc-ui-chip); color: var(--sc-ui-text);
-    border-radius: 999px; padding: 8px 14px; font: inherit; font-size: 0.9rem; min-height: 40px; cursor: pointer;
-  }
-  .scenes button.on { background: var(--sc-ui-chip-on); color: var(--sc-ui-chip); border-color: var(--sc-ui-chip-on); }
+  /* Scene picker: uses the app's .tabs style (active tab underlined). */
+  .scenes { margin: 0 -2px; }
 
   /* Stage: sizes scale with its width so the preview looks the same on phone and tablet */
   .stage { container-type: inline-size; border-radius: 14px; overflow: hidden; aspect-ratio: 4 / 3.4; position: relative; }
@@ -238,13 +230,13 @@
   /* Controls */
   .controls { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px; color: var(--sc-ui-muted); }
   .size { display: flex; align-items: center; gap: 10px; flex: 1 1 220px; }
-  .size input { flex: 1; accent-color: var(--sc-ink); }
+  .size input { flex: 1; }
   .size output { min-width: 2.5em; text-align: right; font-variant-numeric: tabular-nums; }
   .colors { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
-  .swatch { width: 32px; height: 32px; border-radius: 50%; border: 2px solid var(--sc-ui-line); padding: 0; cursor: pointer; }
+  .swatch { width: 32px; height: 32px; border-radius: 50%; border: 2px solid var(--sc-ui-line); padding: 0; cursor: pointer; background-image: none; }
   .swatch.on { outline: 3px solid var(--sc-ui-text); outline-offset: 2px; }
   .custom { position: relative; width: 32px; height: 32px; border-radius: 50%; overflow: hidden; border: 2px solid var(--sc-ui-line);
     background: conic-gradient(red, yellow, lime, cyan, blue, magenta, red); cursor: pointer; }
   .custom input { position: absolute; inset: -8px; width: 48px; height: 48px; opacity: 0; cursor: pointer; }
-  .change { border: 1px solid var(--sc-ui-line); background: var(--sc-ui-chip); color: var(--sc-ui-text); border-radius: 999px; padding: 8px 14px; font: inherit; min-height: 40px; }
+  .change { padding: 8px 16px; min-height: 40px; }
 </style>

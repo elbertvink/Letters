@@ -11,6 +11,23 @@
   let activePointer = null;
   let penSeen = false; // once a stylus is used, ignore touches (palm rejection)
   let showGuide = $state(true);
+  let sizing = $state(false); // true while the pen size is being changed: shows the pen dot in the canvas
+  let sizingTimer;
+
+  const MIN_SIZE = 20;
+  const MAX_SIZE = 140;
+  const sizeFill = $derived(`${((project.size - MIN_SIZE) / (MAX_SIZE - MIN_SIZE)) * 100}%`);
+
+  function sizeInput() {
+    clearTimeout(sizingTimer);
+    sizing = true;
+  }
+
+  function sizeDone() {
+    save();
+    clearTimeout(sizingTimer);
+    sizingTimer = setTimeout(() => (sizing = false), 1200);
+  }
 
   const index = $derived(ALL_CHARS.indexOf(char));
   const strokes = $derived(project.glyphs[char]?.strokes ?? []);
@@ -63,12 +80,16 @@
 
 <section class="pad">
   <div class="top">
-    <button class="nav" onclick={() => go(-1)} aria-label="Vorige letter">‹</button>
+    <button class="icon-btn nav" onclick={() => go(-1)} aria-label="Vorige letter">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" /></svg>
+    </button>
     <div class="title">
       <strong>{char}</strong>
       <small>{index + 1} / {ALL_CHARS.length}</small>
     </div>
-    <button class="nav" onclick={() => go(1)} aria-label="Volgende letter">›</button>
+    <button class="icon-btn nav" onclick={() => go(1)} aria-label="Volgende letter">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7" /></svg>
+    </button>
   </div>
 
   <div class="canvas-wrap">
@@ -87,9 +108,9 @@
         <line x1="0" x2="1000" y1={BASELINE - CAP_HEIGHT} y2={BASELINE - CAP_HEIGHT} class="soft" />
         <line x1="0" x2="1000" y1={BASELINE - X_HEIGHT} y2={BASELINE - X_HEIGHT} class="dash" />
         <line x1="0" x2="1000" y1={BASELINE} y2={BASELINE} class="base" />
-        <text x="12" y={BASELINE - CAP_HEIGHT - 10}>hoofdletter</text>
-        <text x="12" y={BASELINE - X_HEIGHT - 10}>x-hoogte</text>
-        <text x="12" y={BASELINE - 10}>basislijn</text>
+        <text x="24" y={BASELINE - CAP_HEIGHT - 12}>hoofdletter</text>
+        <text x="24" y={BASELINE - X_HEIGHT - 12}>x-hoogte</text>
+        <text x="24" y={BASELINE - 12}>basislijn</text>
       </g>
       {#if showGuide}
         <text class="ghost" x="500" y={BASELINE} text-anchor="middle">{char}</text>
@@ -98,51 +119,93 @@
         <GlyphShape {strokes} />
         {#if livePath}<path d={livePath} />{/if}
       </g>
+      {#if sizing}
+        <g class="pen-preview" transform="translate(860 875)">
+          <circle r={project.size / 2} class="dot" />
+          <circle r={project.size / 2 + 14} class="ring" />
+        </g>
+      {/if}
     </svg>
   </div>
 
   <div class="tools">
-    <button onclick={() => undoStroke(char)} disabled={!strokes.length}>Ongedaan</button>
-    <button onclick={() => clearGlyph(char)} disabled={!strokes.length}>Wissen</button>
-    <button class="primary" onclick={() => go(1)}>Volgende ›</button>
+    <button class="icon-btn" onclick={() => undoStroke(char)} disabled={!strokes.length} aria-label="Ongedaan maken" title="Ongedaan maken">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14L4 9l5-5" /><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11" /></svg>
+    </button>
+    <button class="icon-btn" onclick={() => clearGlyph(char)} disabled={!strokes.length} aria-label="Letter wissen" title="Letter wissen">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3" /></svg>
+    </button>
+    <button
+      class="icon-btn"
+      onclick={() => (showGuide = !showGuide)}
+      aria-pressed={showGuide}
+      aria-label="Voorbeeldletter tonen"
+      title="Voorbeeldletter tonen"
+    >
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20L12 4l7 16M8 14h8" stroke-dasharray="3 2.4" /></svg>
+    </button>
+    <div class="size">
+      <label for="pen-size" class="visually-hidden">Pendikte</label>
+      <span class="dot small" aria-hidden="true"></span>
+      <input
+        id="pen-size"
+        type="range"
+        min={MIN_SIZE}
+        max={MAX_SIZE}
+        step="5"
+        bind:value={project.size}
+        oninput={sizeInput}
+        onchange={sizeDone}
+        onpointerdown={sizeInput}
+        onpointerup={sizeDone}
+        onblur={sizeDone}
+        style:--fill={sizeFill}
+      />
+      <span class="dot big" aria-hidden="true"></span>
+    </div>
   </div>
 
-  <div class="settings">
-    <label>
-      Pendikte
-      <input type="range" min="20" max="140" step="5" bind:value={project.size} onchange={save} />
-      <span class="dot" style:width="{project.size / 5}px" style:height="{project.size / 5}px"></span>
-    </label>
-    <label class="check">
-      <input type="checkbox" bind:checked={showGuide} /> Voorbeeldletter tonen
-    </label>
-  </div>
+  <button class="primary next" onclick={() => go(1)}>
+    Volgende letter
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" /></svg>
+  </button>
 </section>
 
 <style>
-  .pad { padding: 12px 16px 24px; max-width: 640px; margin: 0 auto; display: flex; flex-direction: column; gap: 12px; }
+  .pad {
+    padding: 8px 16px 16px; max-width: 640px; margin: 0 auto; display: flex; flex-direction: column; gap: 14px;
+    box-sizing: border-box; min-height: calc(100dvh - 62px - 84px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+  }
   .top { display: flex; align-items: center; justify-content: space-between; }
+  .nav { background-color: var(--mint); }
   .title { text-align: center; display: flex; flex-direction: column; }
-  .title strong { font-size: 1.6rem; line-height: 1; }
+  .title strong { font-family: var(--font-display); font-weight: 800; font-size: 2.3rem; line-height: 1; }
   .title small { color: var(--muted); }
-  .nav { width: 48px; height: 48px; border-radius: 24px; font-size: 1.8rem; line-height: 1; }
-  .canvas-wrap { width: 100%; max-width: min(100%, calc(100dvh - 300px)); min-width: 260px; margin: 0 auto; }
+  .canvas-wrap { width: 100%; max-width: min(100%, calc(100dvh - 380px)); min-width: 260px; margin: 0 auto; }
   .canvas {
-    display: block; width: 100%; aspect-ratio: 1; background: var(--paper); border-radius: 16px;
-    border: 1px solid var(--line); touch-action: none; user-select: none; -webkit-user-select: none; cursor: crosshair;
+    display: block; width: 100%; aspect-ratio: 1; border-radius: 28px; touch-action: none; user-select: none; -webkit-user-select: none;
+    cursor: crosshair; background-color: var(--paper);
+    background-image: radial-gradient(var(--dots) 1.3px, transparent 1.5px); background-size: 5.2% 5.2%; background-position: center;
+    box-shadow: 5px 5px 0 var(--pink);
   }
   .guides line { stroke-width: 3; }
-  .guides .base { stroke: var(--accent); opacity: 0.6; }
+  .guides .base { stroke: var(--coral); }
   .guides .dash { stroke: var(--line-strong); stroke-dasharray: 16 12; }
-  .guides .soft { stroke: var(--line-strong); opacity: 0.6; }
-  .guides text { fill: var(--muted); font-size: 26px; opacity: 0.7; }
-  .ghost { font-size: 900px; fill: var(--line); font-family: var(--font-ui); pointer-events: none; }
-  .ink { fill: var(--ink); }
-  .tools { display: grid; grid-template-columns: 1fr 1fr 1.3fr; gap: 8px; }
-  .tools button { min-height: 48px; border-radius: 12px; white-space: nowrap; padding: 0 8px; }
-  .settings { display: flex; flex-wrap: wrap; gap: 12px 24px; align-items: center; color: var(--muted); }
-  .settings label { display: flex; align-items: center; gap: 8px; }
-  .settings input[type='range'] { width: 140px; accent-color: var(--accent); }
-  .dot { display: inline-block; border-radius: 50%; background: var(--ink); }
-  .check input { width: 20px; height: 20px; accent-color: var(--accent); }
+  .guides .soft { stroke: var(--line-strong); opacity: 0.7; }
+  .guides text { fill: var(--muted); font-size: 30px; font-family: var(--font-ui); }
+  .ghost { font-size: 900px; fill: var(--line); opacity: 0.6; font-family: var(--font-display); font-weight: 600; pointer-events: none; }
+  .ink { fill: var(--cobalt); }
+  .pen-preview { pointer-events: none; }
+  .pen-preview .dot { fill: var(--coral); opacity: 0.85; }
+  .pen-preview .ring { fill: none; stroke: var(--ink); stroke-width: 3; stroke-dasharray: 10 10; }
+  .tools { display: flex; align-items: center; gap: 8px; }
+  .size { flex: 1; display: flex; align-items: center; gap: 8px; margin-left: 6px; min-width: 0; }
+  .size input { flex: 1; min-width: 0; }
+  .dot { display: inline-block; flex: none; border-radius: 50%; background: var(--cobalt); }
+  .dot.small { width: 6px; height: 6px; }
+  .dot.big { width: 16px; height: 16px; }
+  .next {
+    margin-top: auto; min-height: 60px; width: 100%; font-size: 1.15rem; display: flex; align-items: center; justify-content: center; gap: 8px;
+  }
+  .next svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
 </style>
