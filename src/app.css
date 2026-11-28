@@ -79,7 +79,7 @@ body::after {
   content: ''; position: fixed; inset: 0; pointer-events: none; z-index: 50;
   background-image: var(--grain); opacity: var(--grain-opacity); mix-blend-mode: var(--grain-blend);
 }
-h1, h2, h3 { font-family: var(--font-display); font-weight: 800; letter-spacing: -0.01em; }
+h1, h2, h3 { font-family: var(--font-display); font-weight: 500; font-optical-sizing: auto; letter-spacing: -0.015em; }
 
 /* Buttons: soft pills of ink. */
 button {
