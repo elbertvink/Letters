@@ -95,10 +95,7 @@
   </div>
 
   {#if done}
-    <div class="card">
-      <h2>Zo ziet het eruit</h2>
-      <Showcase family={previewFamily} {text} />
-    </div>
+    <Showcase family={previewFamily} {text} />
   {/if}
 
   <div class="card">

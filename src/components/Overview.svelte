@@ -66,9 +66,14 @@
   }
   .tile.filled { background-color: var(--tile); background-image: var(--grain-soft); border-radius: var(--shape); box-shadow: none; }
   .tile:active { transform: scale(0.96); }
-  .tile svg { position: absolute; inset: 8px; width: calc(100% - 16px); height: calc(100% - 16px); fill: var(--ink); }
+  .tile svg { position: absolute; top: 8px; left: 8px; width: calc(100% - 16px); height: calc(100% - 16px); fill: var(--ink); }
   .label { position: absolute; top: 4px; left: 8px; font-size: 0.68rem; color: var(--muted); }
   .ghost { font-family: var(--font-display); font-size: 1.7rem; color: var(--line-strong); }
+  /* Older Safari (iOS 12-14) has no aspect-ratio: keep tiles square with padding. */
+  @supports not (aspect-ratio: 1 / 1) {
+    .tile { height: 0; padding-bottom: 100%; }
+    .ghost { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); }
+  }
   /* Tablets: more breathing room and bigger tiles. */
   @media (min-width: 768px) {
     .overview { padding: 16px 32px 32px; }

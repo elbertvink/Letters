@@ -50,14 +50,17 @@
         node.style.fontSize = `${Math.floor(lo * 10) / 10}px`;
       });
     };
-    const ro = new ResizeObserver(run);
-    ro.observe(frame);
+    // Older Safari (iOS 12) has no ResizeObserver: refit on window resize there.
+    const ro = typeof ResizeObserver === 'function' ? new ResizeObserver(run) : null;
+    if (ro) ro.observe(frame);
+    else window.addEventListener('resize', run);
     document.fonts?.ready.then(run);
     run();
     return {
       update: run,
       destroy() {
-        ro.disconnect();
+        if (ro) ro.disconnect();
+        else window.removeEventListener('resize', run);
         cancelAnimationFrame(raf);
       },
     };
@@ -78,7 +81,7 @@
   <div class="row">
   {#each row as t (t.id)}
     <figure class="tile" style:flex-grow={t.w / t.h}>
-      <div class="photo" style:aspect-ratio="{t.w} / {t.h}">
+      <div class="photo" style:aspect-ratio="{t.w} / {t.h}" style:--ratio="{(t.h / t.w) * 100}%">
         {#if t.bg}
           <div class="gradient" style:background={t.bg}></div>
         {:else}
@@ -127,9 +130,14 @@
     position: relative; overflow: hidden; border-radius: 14px; background: var(--line);
     box-shadow: 3px 3px 0 var(--line);
   }
+  /* Older Safari (iOS 12-14) has no aspect-ratio: reserve the height with padding instead. */
+  @supports not (aspect-ratio: 1 / 1) {
+    .photo { height: 0; padding-bottom: var(--ratio); }
+    .photo img { position: absolute; top: 0; left: 0; }
+  }
   .photo img { display: block; width: 100%; height: 100%; object-fit: cover; }
-  .gradient { position: absolute; inset: 0; }
-  .gradient::after { content: ''; position: absolute; inset: 0; background-image: var(--grain); opacity: 0.35; mix-blend-mode: soft-light; }
+  .gradient { position: absolute; top: 0; left: 0; width: 100%; height: 100%; }
+  .gradient::after { content: ''; position: absolute; top: 0; left: 0; width: 100%; height: 100%; background-image: var(--grain); opacity: 0.35; mix-blend-mode: soft-light; }
   .frame { position: absolute; display: flex; align-items: center; justify-content: center; overflow: hidden; }
   .frame p {
     margin: 0; width: 100%; max-height: 100%; font-family: var(--mb-font); color: var(--ink); line-height: 1.2;
