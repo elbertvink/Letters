@@ -97,10 +97,11 @@ button:focus-visible, input:focus-visible, textarea:focus-visible { outline: 3px
 
 /* Round icon buttons. aria-pressed="true" marks a toggle that is on. */
 .icon-btn {
-  width: 48px; height: 48px; padding: 0; flex: none; display: grid; place-items: center;
+  width: 48px; height: 48px; padding: 0; flex: none; display: inline-flex; align-items: center; justify-content: center;
+  /* Flex, not grid: Safari before 14 can't lay out a <button> as a grid, which left icons off-centre on iOS 12. */
   border-radius: 50%; background-color: var(--chip);
 }
-.icon-btn svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+.icon-btn svg { display: block; flex: none; width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
 .icon-btn[aria-pressed='true'] { background-color: var(--cobalt); color: var(--surface); box-shadow: 2px 2px 0 var(--pink); }
 
 /* Sliders: ink track, blobby cobalt thumb. Set --fill (e.g. 40%) to colour the used part. */
