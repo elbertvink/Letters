@@ -1,14 +1,25 @@
 // The user's font project, saved automatically in this browser.
 const KEY = 'letters.project.v1';
 
+// A new font gets a playful random name, such as "Zonnige Vulpen".
+const ADJECTIVES = ['Zonnige', 'Vrolijke', 'Zachte', 'Dappere', 'Kleine', 'Wilde', 'Lieve', 'Speelse', 'Rustige', 'Zwierige', 'Snelle', 'Verse', 'Warme', 'Gouden', 'Blije'];
+const NOUNS = ['Vulpen', 'Krul', 'Inktvis', 'Pluim', 'Zwaluw', 'Wolk', 'Golf', 'Kiezel', 'Veer', 'Ster', 'Mus', 'Tulp', 'Krijt', 'Letter', 'Lus'];
+const pick = (list) => list[Math.floor(Math.random() * list.length)];
+export const randomName = () => `${pick(ADJECTIVES)} ${pick(NOUNS)}`;
+const OLD_DEFAULT_NAME = 'Mijn Handschrift';
+
 function empty() {
-  return { version: 1, name: 'Mijn Handschrift', size: 60, glyphs: {} };
+  return { version: 1, name: randomName(), size: 60, glyphs: {} };
 }
 
 function load() {
   try {
     const raw = localStorage.getItem(KEY);
-    if (raw) return { ...empty(), ...JSON.parse(raw) };
+    if (raw) {
+      const saved = { ...empty(), ...JSON.parse(raw) };
+      if (saved.name === OLD_DEFAULT_NAME) saved.name = randomName();
+      return saved;
+    }
   } catch {
     /* storage blocked or corrupt: start fresh */
   }
