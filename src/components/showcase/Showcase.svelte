@@ -15,14 +15,12 @@
       bg: 'linear-gradient(165deg, #ffd58a 0%, #f9a26c 42%, #e4553f 78%, #b8344a 100%)' },
     meer: { w: 1200, h: 675, frame: [10, 34, 90, 88], ink: '#fffaf0', glow: true },
     ruitjes: { w: 750, h: 1000, frame: [16, 20, 84, 80], ink: '#4a6340' },
-    feestkaart: { w: 1200, h: 800, frame: [27, 29, 74.5, 71], ink: '#1f2b4d', paper: true, full: true },
     bos: { w: 800, h: 1000, frame: [12, 10, 88, 56], ink: '#283845' },
     gloed: { w: 1000, h: 800, frame: [12, 16, 88, 84], ink: '#5a2414',
       bg: 'radial-gradient(120% 90% at 20% 15%, #fff1d6 0%, #ffd2a6 35%, #f6a98f 65%, #e98a8f 100%)' },
-    bloemen: { w: 1200, h: 800, frame: [16, 20, 84, 80], ink: '#a8432c' },
   };
-  // Straight rows: one wide image, then two side by side, and so on.
-  const ROWS = [['bureau'], ['golven', 'kaartje'], ['meer'], ['zonsondergang', 'ruitjes'], ['feestkaart'], ['bos', 'gloed'], ['bloemen']]
+  // Straight rows: one wide image, then two side by side, and so on. The type scale closes the board.
+  const ROWS = [['bureau'], ['golven', 'kaartje'], ['meer'], ['zonsondergang', 'ruitjes'], ['bos', 'gloed']]
     .map((ids) => ids.map((id) => ({ id, ...T[id] })));
   const BASE = import.meta.env.BASE_URL;
 
@@ -31,6 +29,16 @@
   const words = $derived(text.trim() || t('sampleEmpty'));
   // The open-sky and pattern tiles get one short line; cards and paper get the whole text.
   const short = $derived((words.match(/^[^.!?\n]+[.!?]?/)?.[0] ?? words).trim());
+
+  // Type scale, like a brand book: nominal point sizes from big to small.
+  const SCALE = [
+    { pt: 72, text: () => short },
+    { pt: 48, text: () => words },
+    { pt: 32, text: () => words },
+    { pt: 24, text: () => 'ABCDEFGHIJKLMNOPQRSTUVWXYZ' },
+    { pt: 16, text: () => 'abcdefghijklmnopqrstuvwxyz 0123456789 .,!?&@' },
+    { pt: 12, text: () => words },
+  ];
 
   /** Pick the largest font size at which the text still fits its frame. */
   function fit(node, _deps) {
@@ -82,41 +90,50 @@
 <div class="board" style:--mb-font={fontFamily}>
   {#each ROWS as row}
   <div class="row">
-  {#each row as t (t.id)}
-    <figure class="tile" style:flex-grow={t.w / t.h}>
-      <div class="photo" style:aspect-ratio="{t.w} / {t.h}" style:--ratio="{(t.h / t.w) * 100}%">
-        {#if t.bg}
-          <div class="gradient" style:background={t.bg}></div>
+  {#each row as tile (tile.id)}
+    <figure class="tile" style:flex-grow={tile.w / tile.h}>
+      <div class="photo" style:aspect-ratio="{tile.w} / {tile.h}" style:--ratio="{(tile.h / tile.w) * 100}%">
+        {#if tile.bg}
+          <div class="gradient" style:background={tile.bg}></div>
         {:else}
           <!-- JPEG fallback for Safari before 14 (iOS 12/13), which can't show WebP. -->
           <picture>
-            <source srcset="{BASE}moodboard/{t.id}.webp" type="image/webp" />
-            <img src="{BASE}moodboard/{t.id}.jpg" alt="" width={t.w} height={t.h} loading="lazy" decoding="async" />
+            <source srcset="{BASE}moodboard/{tile.id}.webp" type="image/webp" />
+            <img src="{BASE}moodboard/{tile.id}.jpg" alt="" width={tile.w} height={tile.h} loading="lazy" decoding="async" />
           </picture>
         {/if}
         <div
           class="frame"
-          class:paper={t.paper}
-          class:glow={t.glow}
-          style:left="{t.frame[0]}%"
-          style:top="{t.frame[1]}%"
-          style:right="{100 - t.frame[2]}%"
-          style:bottom="{100 - t.frame[3]}%"
-          style:--ink={t.ink}
-          style:text-align={t.align ?? 'center'}
+          class:paper={tile.paper}
+          class:glow={tile.glow}
+          style:left="{tile.frame[0]}%"
+          style:top="{tile.frame[1]}%"
+          style:right="{100 - tile.frame[2]}%"
+          style:bottom="{100 - tile.frame[3]}%"
+          style:--ink={tile.ink}
+          style:text-align={tile.align ?? 'center'}
         >
-          <p use:fit={[t.full ? words : short, fontFamily]}>{t.full ? words : short}</p>
+          <p use:fit={[tile.full ? words : short, fontFamily]}>{tile.full ? words : short}</p>
         </div>
       </div>
     </figure>
   {/each}
   </div>
   {/each}
+
+  <figure class="tile scale" aria-label={t('typeScale')}>
+    <figcaption>{t('typeScale')}</figcaption>
+    {#each SCALE as step (step.pt)}
+      <div class="step">
+        <span class="pt">{step.pt}</span>
+        <span class="sample" style:--pt={step.pt}>{step.text()}</span>
+      </div>
+    {/each}
+  </figure>
 </div>
 
 <p class="credits">
   {t('credits')}
-  <a href="https://www.pexels.com/photo/6826280/" target="_blank" rel="noopener">Daniel Enamorado</a> {t('and')}
   <a href="https://www.pexels.com/photo/7957637/" target="_blank" rel="noopener">Eva Bronzini</a>
   {t('via')} (<a href="https://www.pexels.com/license/" target="_blank" rel="noopener">{t('license')}</a>). {t('otherImages')}
 </p>
@@ -154,6 +171,20 @@
   .frame.paper p { mix-blend-mode: multiply; filter: url(#mb-ink); opacity: 0.92; }
   .frame:not(.paper):not(.glow) p { mix-blend-mode: multiply; opacity: 0.9; }
   .frame.glow p { text-shadow: 0 1px 12px rgba(0, 0, 0, 0.35); }
+  /* Type scale tile: warm paper, one line per size, cut off softly at the right edge. */
+  .scale {
+    flex: none; container-type: inline-size; background-color: #f7efe1; background-image: var(--grain-soft); color: #1e2430;
+    border-radius: 14px; padding: 18px 0 14px 20px; box-shadow: 3px 3px 0 var(--line); overflow: hidden;
+  }
+  .scale figcaption { font: 600 0.72rem var(--font-ui); letter-spacing: 0.08em; text-transform: uppercase; color: #8a7f6c; margin: 0 0 6px; }
+  .step { display: flex; align-items: baseline; border-top: 1px solid rgba(30, 36, 48, 0.12); padding: 6px 0; }
+  .step:first-of-type { border-top: 0; }
+  .pt { flex: none; width: 34px; font: 500 0.7rem var(--font-ui); color: #8a7f6c; font-variant-numeric: tabular-nums; }
+  .sample {
+    flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; font-family: var(--mb-font); line-height: 1.15;
+    font-size: calc(var(--pt) * 0.6px); font-size: max(9px, calc(var(--pt) * 0.125cqw));
+    -webkit-mask-image: linear-gradient(90deg, #000 85%, transparent); mask-image: linear-gradient(90deg, #000 85%, transparent);
+  }
   .credits { margin: 4px 0 0; font-size: 0.75rem; color: var(--muted); line-height: 1.4; }
   .credits a { color: inherit; }
 </style>
