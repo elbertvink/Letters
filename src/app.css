@@ -11,6 +11,7 @@
   --line: #e8d9bc;
   --line-strong: #c9b48f;
   --dots: #e9dcc2;
+  --card: #f3e8d3;
 
   /* Inks */
   --coral: #e4553f;
@@ -50,6 +51,7 @@
     --line: #3a3d49;
     --line-strong: #565a68;
     --dots: #33364180;
+    --card: #262935;
 
     --coral: #f2705b;
     --cobalt: #8ea4e6;
@@ -124,9 +126,9 @@ input[type='range']::-moz-range-thumb {
   background: var(--paper); color: var(--ink); box-shadow: 3px 3px 0 var(--pink), inset 0 0 0 2px var(--ink);
 }
 
-/* Cards: paper with a solid ink outline and a mint print offset behind. */
+/* Cards: no outline, they stand out from the page only by their own warm tint. */
 .card {
-  background: var(--surface); border-radius: 24px; padding: 18px; box-shadow: 6px 6px 0 var(--mint), inset 0 0 0 2px var(--ink);
+  background-color: var(--card); background-image: var(--grain-soft); border-radius: 24px; padding: 18px;
 }
 
 /* Tabs: the active one gets a short ink line underneath. */
