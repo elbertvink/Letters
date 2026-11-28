@@ -1,12 +1,18 @@
 <script>
   import { onDestroy } from 'svelte';
   import { buildFont, toOtf, toTtf, textToSvg, fileBaseName } from '../lib/font.js';
-  import { SAMPLE_TEXT } from '../lib/charsets.js';
+  import { i18n, t, SAMPLES } from '../lib/i18n.svelte.js';
   import { download } from '../lib/download.js';
   import Showcase from './showcase/Showcase.svelte';
   import { project, save, drawnCount } from '../lib/project.svelte.js';
 
-  let text = $state(SAMPLE_TEXT);
+  let text = $state(t('sample'));
+  // An unchanged sample sentence follows the language switch; your own text stays.
+  $effect(() => {
+    i18n.lang;
+    const sample = t('sample');
+    if (SAMPLES.includes(text) && text !== sample) text = sample;
+  });
   let previewFamily = $state('');
   let busy = $state('');
   let message = $state('');
@@ -39,7 +45,7 @@
       face = next;
       previewFamily = family;
     } catch (err) {
-      message = 'Het voorbeeld kon niet worden gemaakt: ' + err.message;
+      message = t('previewFailed') + err.message;
     }
   }
 
@@ -56,7 +62,7 @@
       if (kind === 'otf') download(toOtf(font), `${name}.otf`, 'font/otf');
       else download(await toTtf(font), `${name}.ttf`, 'font/ttf');
     } catch (err) {
-      message = 'Exporteren is mislukt: ' + err.message;
+      message = t('exportFailed') + err.message;
     } finally {
       busy = '';
     }
@@ -66,32 +72,32 @@
     message = '';
     try {
       const svg = textToSvg(currentFont(), text.trim() || ' ', { size: 120, color: '#1e2430', maxWidth: 2000 });
-      download(svg, `${fileBaseName(project.name)}-tekst.svg`, 'image/svg+xml');
+      download(svg, `${fileBaseName(project.name)}-${t('svgFile')}.svg`, 'image/svg+xml');
     } catch (err) {
-      message = 'De SVG kon niet worden gemaakt: ' + err.message;
+      message = t('svgFailed') + err.message;
     }
   }
 </script>
 
 <section class="test">
   <div class="card try">
-    <h2>Probeer het uit</h2>
+    <h2>{t('tryIt')}</h2>
     <div class="write">
     <textarea
       bind:value={text}
       rows="4"
       spellcheck="false"
       style:font-family={previewFamily ? `'${previewFamily}', var(--font-ui)` : undefined}
-      aria-label="Voorbeeldtekst"
+      aria-label={t('sampleLabel')}
     ></textarea>
       {#if done}
         <button class="svg-btn" onclick={exportSvg}>
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14" /></svg>
-          Download voorbeeldtekst als SVG
+          {t('downloadSvg')}
         </button>
       {/if}
     </div>
-    {#if !done}<p class="hint try-hint">Teken eerst een paar letters, dan verschijnt hier je eigen handschrift.</p>{/if}
+    {#if !done}<p class="hint try-hint">{t('drawFirst')}</p>{/if}
   </div>
 
   {#if done}
@@ -99,18 +105,18 @@
   {/if}
 
   <div class="card">
-    <h2>Downloaden</h2>
-    <p class="hint">Werkt in Word, Pages, Canva, Photoshop en bijna elke andere app.</p>
+    <h2>{t('download')}</h2>
+    <p class="hint">{t('worksIn')}</p>
     <label class="name">
-      Naam van je lettertype
+      {t('fontName')}
       <input class="field" bind:value={project.name} oninput={save} maxlength="40" />
     </label>
     <div class="row">
       <button class="primary" onclick={() => exportFont('ttf')} disabled={!done || busy}>
-        {busy === 'ttf' ? 'Bezig…' : 'Download TTF'}
+        {busy === 'ttf' ? t('busy') : 'Download TTF'}
       </button>
       <button onclick={() => exportFont('otf')} disabled={!done || busy}>
-        {busy === 'otf' ? 'Bezig…' : 'Download OTF'}
+        {busy === 'otf' ? t('busy') : 'Download OTF'}
       </button>
     </div>
   </div>

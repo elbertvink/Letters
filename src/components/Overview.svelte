@@ -2,6 +2,7 @@
   import { GROUPS, ALL_CHARS } from '../lib/charsets.js';
   import { project, drawnCount } from '../lib/project.svelte.js';
   import GlyphShape from './GlyphShape.svelte';
+  import { t } from '../lib/i18n.svelte.js';
 
   let { onpick } = $props();
   const done = $derived(drawnCount());
@@ -19,15 +20,15 @@
 
 <section class="overview">
   <div class="intro">
-    <h1>Jouw handschrift als lettertype</h1>
+    <h1>{t('title')}</h1>
   </div>
-  <div class="progress" aria-label="Voortgang">
+  <div class="progress" aria-label={t('progress')}>
     <div class="bar"><span style:width="{(done / ALL_CHARS.length) * 100}%"></span></div>
-    <small>{done} van {ALL_CHARS.length} getekend</small>
+    <small>{t('drawnOf', { done, total: ALL_CHARS.length })}</small>
   </div>
 
   {#each GROUPS as group}
-    <h2>{group.label}</h2>
+    <h2>{t(group.id)}</h2>
     <div class="grid">
       {#each group.chars as char, i}
         {@const strokes = project.glyphs[char]?.strokes ?? []}
@@ -37,7 +38,7 @@
           style:--tile={strokes.length ? INKS[i % INKS.length] : undefined}
           style:--shape={SHAPES[(i * 2) % SHAPES.length]}
           onclick={() => onpick(char)}
-          aria-label="Teken {char}"
+          aria-label={t('drawChar', { char })}
         >
           <span class="label">{char}</span>
           {#if strokes.length}
