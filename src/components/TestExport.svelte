@@ -74,11 +74,6 @@
 </script>
 
 <section class="test">
-  <label class="name">
-    Naam van je lettertype
-    <input class="field" bind:value={project.name} oninput={save} maxlength="40" />
-  </label>
-
   <div class="card try">
     <h2>Probeer het uit</h2>
     <div class="write">
@@ -109,6 +104,10 @@
   <div class="card">
     <h2>Downloaden</h2>
     <p class="hint">Werkt in Word, Pages, Canva, Photoshop en bijna elke andere app.</p>
+    <label class="name">
+      Naam van je lettertype
+      <input class="field" bind:value={project.name} oninput={save} maxlength="40" />
+    </label>
     <div class="row">
       <button class="primary" onclick={() => exportFont('ttf')} disabled={!done || busy}>
         {busy === 'ttf' ? 'Bezig…' : 'Download TTF'}
@@ -125,7 +124,7 @@
 <style>
   .test { padding: 12px 16px 28px; max-width: 720px; margin: 0 auto; display: flex; flex-direction: column; gap: 22px; }
   @media (min-width: 768px) { .test { max-width: 960px; padding: 20px 32px 36px; gap: 28px; } }
-  .name { display: flex; flex-direction: column; gap: 8px; font-weight: 600; }
+  .name { display: flex; flex-direction: column; gap: 8px; font-weight: 600; margin: 0 0 16px; }
   .name .field { font-weight: 400; }
   h2 { font-size: 1.3rem; margin: 0 0 12px; }
   /* The green field: text on top, the SVG download in its bottom-right corner. */
