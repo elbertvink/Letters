@@ -12,7 +12,6 @@
   const T = {
     bureau: { w: 1200, h: 900, frame: [33, 21, 66.5, 80], ink: '#2b2a35', paper: true, full: true, align: 'left' },
     golven: { w: 1000, h: 1000, frame: [14, 18, 86, 82], ink: '#2e4a94' },
-    kaartje: { w: 800, h: 1200, frame: [22, 24, 77.5, 75], ink: '#2f3b2c', paper: true, full: true },
     zonsondergang: { w: 800, h: 1000, frame: [12, 14, 88, 86], ink: '#fffaf0', glow: true, full: true,
       bg: 'linear-gradient(165deg, #ffd58a 0%, #f9a26c 42%, #e4553f 78%, #b8344a 100%)' },
     meer: { w: 1200, h: 675, frame: [10, 34, 90, 88], ink: '#fffaf0', glow: true },
@@ -22,7 +21,7 @@
       bg: 'radial-gradient(120% 90% at 20% 15%, #fff1d6 0%, #ffd2a6 35%, #f6a98f 65%, #e98a8f 100%)' },
   };
   // Straight rows: one wide image, then two side by side, and so on. The type scale opens the board.
-  const ROWS = [['bureau'], ['golven', 'kaartje'], ['meer'], ['zonsondergang', 'ruitjes'], ['bos', 'gloed']]
+  const ROWS = [['bureau'], ['golven', 'zonsondergang'], ['meer'], ['ruitjes', 'bos'], ['gloed']]
     .map((ids) => ids.map((id) => ({ id, ...T[id] })));
   const BASE = import.meta.env.BASE_URL;
 
