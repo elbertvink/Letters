@@ -3,6 +3,7 @@
   import { BASELINE, X_HEIGHT, CAP_HEIGHT, EM, glyphSvg } from '../lib/font.js';
   import { project, strokesOf, addStroke, undoStroke, clearGlyph, save } from '../lib/project.svelte.js';
   import GlyphShape from './GlyphShape.svelte';
+  import { t } from '../lib/i18n.svelte.js';
 
   let { char = $bindable() } = $props();
 
@@ -119,7 +120,7 @@
   /** Confirm before clearing; falls back to the browser's own confirm where <dialog> is missing. */
   function askClear() {
     if (confirmDlg.showModal) confirmDlg.showModal();
-    else if (window.confirm(`${char} helemaal wissen?`)) clearGlyph(char);
+    else if (window.confirm(t('clearTitle', { char }))) clearGlyph(char);
   }
 
   function go(delta) {
@@ -139,14 +140,14 @@
 
 <section class="pad">
   <div class="top">
-    <button class="icon-btn nav" onclick={() => go(-1)} aria-label="Vorige letter">
+    <button class="icon-btn nav" onclick={() => go(-1)} aria-label={t('prevLetter')}>
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" /></svg>
     </button>
     <div class="title">
       <strong>{char}</strong>
       <small>{index + 1} / {ALL_CHARS.length}</small>
     </div>
-    <button class="icon-btn nav" onclick={() => go(1)} aria-label="Volgende letter">
+    <button class="icon-btn nav" onclick={() => go(1)} aria-label={t('nextLetter')}>
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7" /></svg>
     </button>
   </div>
@@ -158,7 +159,7 @@
       class="canvas"
       viewBox="0 0 1000 1000"
       role="img"
-      aria-label="Tekenvak voor {char}"
+      aria-label={t('canvasFor', { char })}
       onpointerdown={down}
       onpointermove={move}
       onpointerup={up}
@@ -168,9 +169,9 @@
         <line x1="0" x2="1000" y1={BASELINE - CAP_HEIGHT} y2={BASELINE - CAP_HEIGHT} class="soft" />
         <line x1="0" x2="1000" y1={BASELINE - X_HEIGHT} y2={BASELINE - X_HEIGHT} class="dash" />
         <line x1="0" x2="1000" y1={BASELINE} y2={BASELINE} class="base" />
-        <text x="24" y={BASELINE - CAP_HEIGHT - 12}>hoofdletter</text>
-        <text x="24" y={BASELINE - X_HEIGHT - 12}>x-hoogte</text>
-        <text x="24" y={BASELINE - 12}>basislijn</text>
+        <text x="24" y={BASELINE - CAP_HEIGHT - 12}>{t('capHeight')}</text>
+        <text x="24" y={BASELINE - X_HEIGHT - 12}>{t('xHeight')}</text>
+        <text x="24" y={BASELINE - 12}>{t('baseline')}</text>
       </g>
       {#if showGuide}
         <text class="ghost" x="500" y={BASELINE} text-anchor="middle">{char}</text>
@@ -190,8 +191,8 @@
       class="icon-btn guide-btn"
       onclick={() => (showGuide = !showGuide)}
       aria-pressed={showGuide}
-      aria-label="Voorbeeldletter tonen"
-      title="Voorbeeldletter tonen"
+      aria-label={t('showGuide')}
+      title={t('showGuide')}
     >
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20L12 4l7 16M8 14h8" stroke-dasharray="3 2.4" /></svg>
     </button>
@@ -199,14 +200,14 @@
   </div>
 
   <div class="tools">
-    <button class="icon-btn" onclick={() => undoStroke(char)} disabled={!strokes.length} aria-label="Ongedaan maken" title="Ongedaan maken">
+    <button class="icon-btn" onclick={() => undoStroke(char)} disabled={!strokes.length} aria-label={t('undo')} title={t('undo')}>
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14L4 9l5-5" /><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11" /></svg>
     </button>
-    <button class="icon-btn" onclick={askClear} disabled={!strokes.length} aria-label="Letter wissen" title="Letter wissen">
+    <button class="icon-btn" onclick={askClear} disabled={!strokes.length} aria-label={t('clearLetter')} title={t('clearLetter')}>
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3" /></svg>
     </button>
     <div class="size">
-      <label for="pen-size" class="visually-hidden">Pendikte</label>
+      <label for="pen-size" class="visually-hidden">{t('penSize')}</label>
       <span class="dot small" aria-hidden="true"></span>
       <div class="track">
       <input
@@ -232,17 +233,17 @@
 
   <dialog bind:this={confirmDlg} class="confirm card" aria-labelledby="confirm-title" onclick={(e) => e.target === confirmDlg && confirmDlg.close()}>
     <form method="dialog">
-      <h2 id="confirm-title">{char} helemaal wissen?</h2>
-      <p>Alle lijnen van deze letter verdwijnen. Dit kun je niet ongedaan maken.</p>
+      <h2 id="confirm-title">{t('clearTitle', { char })}</h2>
+      <p>{t('clearBody')}</p>
       <div class="confirm-actions">
-        <button value="cancel" autofocus>Annuleren</button>
-        <button value="ok" class="primary" onclick={() => clearGlyph(char)}>Wissen</button>
+        <button value="cancel" autofocus>{t('cancel')}</button>
+        <button value="ok" class="primary" onclick={() => clearGlyph(char)}>{t('clear')}</button>
       </div>
     </form>
   </dialog>
 
   <button class="primary next" onclick={() => go(1)}>
-    Volgende letter
+    {t('nextLetter')}
     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" /></svg>
   </button>
 </section>
