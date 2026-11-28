@@ -57,7 +57,8 @@
   }
 </script>
 
-<svelte:window onpointerdown={onWindowPointer} onkeydown={onKey} />
+<!-- touchstart covers iOS 12, which has no pointer events. -->
+<svelte:window onpointerdown={onWindowPointer} ontouchstart={onWindowPointer} onkeydown={onKey} />
 
 <div class="menu" bind:this={root}>
   <button

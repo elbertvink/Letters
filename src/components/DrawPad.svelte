@@ -67,6 +67,61 @@
     current = null;
   }
 
+  // iOS 12 and older have no pointer events: draw with touch events there instead.
+  const hasPointer = typeof window !== 'undefined' && 'PointerEvent' in window;
+  const asPointer = (t) => ({
+    pointerId: t.identifier,
+    clientX: t.clientX,
+    clientY: t.clientY,
+    pointerType: t.touchType === 'stylus' ? 'pen' : 'touch',
+    pressure: t.force || 0,
+  });
+
+  function touchDown(e) {
+    if (hasPointer) return;
+    const t = e.changedTouches[0];
+    if (t.touchType === 'stylus') penSeen = true;
+    if (t.touchType !== 'stylus' && penSeen) return;
+    if (activePointer !== null) return;
+    const p = asPointer(t);
+    activePointer = p.pointerId;
+    current = { size: project.size, pen: p.pointerType === 'pen', points: [toPoint(p)] };
+    e.preventDefault();
+  }
+
+  function touchMove(e) {
+    if (hasPointer || !current) return;
+    for (const t of e.changedTouches) if (t.identifier === activePointer) current.points.push(toPoint(asPointer(t)));
+    e.preventDefault();
+  }
+
+  function touchUp(e) {
+    if (hasPointer) return;
+    for (const t of e.changedTouches) if (t.identifier === activePointer) up({ pointerId: t.identifier });
+  }
+
+  // Svelte makes touch listeners passive; drawing must be able to stop the page from scrolling.
+  $effect(() => {
+    if (hasPointer || !svg) return;
+    const opts = { passive: false };
+    svg.addEventListener('touchstart', touchDown, opts);
+    svg.addEventListener('touchmove', touchMove, opts);
+    svg.addEventListener('touchend', touchUp);
+    svg.addEventListener('touchcancel', touchUp);
+    return () => {
+      svg.removeEventListener('touchstart', touchDown, opts);
+      svg.removeEventListener('touchmove', touchMove, opts);
+      svg.removeEventListener('touchend', touchUp);
+      svg.removeEventListener('touchcancel', touchUp);
+    };
+  });
+
+  /** Confirm before clearing; falls back to the browser's own confirm where <dialog> is missing. */
+  function askClear() {
+    if (confirmDlg.showModal) confirmDlg.showModal();
+    else if (window.confirm(`${char} helemaal wissen?`)) clearGlyph(char);
+  }
+
   function go(delta) {
     const next = ALL_CHARS[(index + delta + ALL_CHARS.length) % ALL_CHARS.length];
     char = next;
@@ -147,7 +202,7 @@
     <button class="icon-btn" onclick={() => undoStroke(char)} disabled={!strokes.length} aria-label="Ongedaan maken" title="Ongedaan maken">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14L4 9l5-5" /><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11" /></svg>
     </button>
-    <button class="icon-btn" onclick={() => confirmDlg.showModal()} disabled={!strokes.length} aria-label="Letter wissen" title="Letter wissen">
+    <button class="icon-btn" onclick={askClear} disabled={!strokes.length} aria-label="Letter wissen" title="Letter wissen">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3" /></svg>
     </button>
     <div class="size">
@@ -197,6 +252,7 @@
   .pad {
     --chrome: calc(62px + 84px + env(safe-area-inset-top) + env(safe-area-inset-bottom));
     padding: 8px 16px 16px; max-width: 920px; margin: 0 auto; box-sizing: border-box;
+    height: max(480px, calc(100vh - var(--chrome)));
     height: max(480px, calc(100dvh - var(--chrome)));
     display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(220px, 1fr) auto auto; gap: 14px;
     grid-template-areas: 'top' 'canvas' 'tools' 'next';
@@ -213,10 +269,10 @@
   /* Ghost-letter toggle: small and quiet in the corner. On = ink icon on paper, off = faded. */
   .guide-btn {
     position: absolute; top: 10px; right: 10px; width: 40px; height: 40px;
-    background: color-mix(in srgb, var(--paper) 80%, transparent); box-shadow: inset 0 0 0 1.5px var(--line-strong); color: var(--muted);
+    background: var(--paper); background: color-mix(in srgb, var(--paper) 80%, transparent); box-shadow: inset 0 0 0 1.5px var(--line-strong); color: var(--muted);
   }
   .guide-btn svg { width: 20px; height: 20px; stroke-width: 2; }
-  .guide-btn[aria-pressed='true'] { background: color-mix(in srgb, var(--paper) 80%, transparent); color: var(--cobalt); box-shadow: inset 0 0 0 1.5px var(--line-strong); }
+  .guide-btn[aria-pressed='true'] { background: var(--paper); background: color-mix(in srgb, var(--paper) 80%, transparent); color: var(--cobalt); box-shadow: inset 0 0 0 1.5px var(--line-strong); }
   .guide-btn:not([aria-pressed='true']) { opacity: 0.6; }
   .confirm { border: 0; color: var(--ink); max-width: min(360px, calc(100vw - 48px)); box-sizing: border-box; padding: 0; }
   .confirm form { padding: 22px; }
@@ -257,6 +313,15 @@
   .dot.big { width: 16px; height: 16px; }
   .next {
     grid-area: next; min-height: 60px; width: 100%; font-size: 1.15rem; display: flex; align-items: center; justify-content: center; gap: 8px;
+  }
+  /* Older Safari (iOS 12-15) lacks container units and aspect-ratio: size the square canvas the classic way. */
+  @supports not (width: 1cqw) {
+    .canvas-wrap { display: block; }
+    .sheet { width: 100%; max-width: calc(100vh - 380px); min-width: 260px; margin: 0 auto; }
+  }
+  @supports not (aspect-ratio: 1 / 1) {
+    .sheet { height: 0; padding-bottom: 100%; }
+    .canvas { position: absolute; top: 0; left: 0; height: 100%; }
   }
   /* Tablet in landscape: canvas big on the left, controls in a column on the right. */
   @media (orientation: landscape) and (min-width: 900px) {
