@@ -20,7 +20,6 @@
 <section class="overview">
   <div class="intro">
     <h1>Jouw handschrift als lettertype</h1>
-    <p>Tik op een letter en teken hem met je vinger of pen. Alles wordt bewaard op dit apparaat.</p>
   </div>
   <div class="progress" aria-label="Voortgang">
     <div class="bar"><span style:width="{(done / ALL_CHARS.length) * 100}%"></span></div>
@@ -55,7 +54,6 @@
 <style>
   .overview { padding: 8px 16px 24px; max-width: 960px; margin: 0 auto; }
   .intro h1 { font-size: 1.85rem; margin: 6px 0 8px; line-height: 1.1; max-width: 22ch; }
-  .intro p { margin: 0; color: var(--muted); line-height: 1.45; max-width: 46ch; }
   .progress { display: flex; align-items: center; gap: 12px; margin-top: 18px; }
   .bar { flex: 1; height: 12px; border-radius: 6px; background: var(--line); overflow: hidden; }
   .bar span { display: block; height: 100%; background-color: var(--coral); background-image: var(--grain-soft); border-radius: 6px; transition: width 0.3s; }
@@ -71,4 +69,13 @@
   .tile svg { position: absolute; inset: 8px; width: calc(100% - 16px); height: calc(100% - 16px); fill: var(--ink); }
   .label { position: absolute; top: 4px; left: 8px; font-size: 0.68rem; color: var(--muted); }
   .ghost { font-family: var(--font-display); font-size: 1.7rem; color: var(--line-strong); }
+  /* Tablets: more breathing room and bigger tiles. */
+  @media (min-width: 768px) {
+    .overview { padding: 16px 32px 32px; }
+    .intro h1 { font-size: 2.4rem; }
+    h2 { font-size: 1.35rem; margin-top: 32px; }
+    .grid { grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); gap: 14px; }
+    .ghost { font-size: 2.3rem; }
+    .label { font-size: 0.78rem; }
+  }
 </style>
