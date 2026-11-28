@@ -1,42 +1,146 @@
+/* Risograph look: a few inks on warm paper, soft grain, colours printed slightly out of register. */
 :root {
-  --font-ui: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
-  --bg: #f7f4ee;
-  --surface: #ffffff;
-  --paper: #fffdf8;
-  --ink: #1f1d1a;
-  --muted: #6b665d;
-  --line: #e6e0d4;
-  --line-strong: #c9c1b1;
-  --accent: #c2410c;
-  --accent-soft: #f3c7ad;
-  --on-accent: #ffffff;
-  --danger: #b91c1c;
+  --font-ui: 'Work Sans', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --font-display: 'Fraunces Variable', Georgia, serif;
+
+  --bg: #fbf5ea;
+  --surface: #fff8ee;
+  --paper: #fff8ee;
+  --ink: #1e2430;
+  --muted: #5c5a55;
+  --line: #e8d9bc;
+  --line-strong: #c9b48f;
+  --dots: #e9dcc2;
+
+  /* Inks */
+  --coral: #e4553f;
+  --cobalt: #2e4a94;
+  --pink: #f0a9b4;
+  --mustard: #edb83f;
+  --green: #3f7a50;
+  --mint: #9ccfcb;
+  --sage: #cfe0a8;
+  --peach: #f4b9a6;
+  --butter: #f6d88a;
+
+  --accent: var(--coral);
+  --accent-soft: var(--pink);
+  --on-accent: #fff8ee;
+  --danger: #b23a26;
+  --chip: #e8d9bc;
+  --nav-bg: var(--green);
+  --nav-ink: #e3eedc;
+  --nav-on: #fff8ee;
+
+  /* Fine paper grain, used on the page and on inked surfaces. */
+  --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.95' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.2 0 0 0 0 0.15 0 0 0 0 0.1 1.4 0 0 0 -0.62'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E");
+  /* Softer speckle for inked surfaces such as buttons and tiles. */
+  --grain-soft: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.95' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.2 0 0 0 0 0.15 0 0 0 0 0.1 0.7 0 0 0 -0.38'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E");
+  --grain-opacity: 0.14;
+  --grain-blend: multiply;
   color-scheme: light;
 }
 @media (prefers-color-scheme: dark) {
   :root {
-    --bg: #171614;
-    --surface: #211f1c;
-    --paper: #1c1a18;
-    --ink: #f3efe7;
-    --muted: #a59f94;
-    --line: #34302b;
-    --line-strong: #4d4740;
-    --accent: #fb923c;
-    --accent-soft: #7c3a16;
-    --on-accent: #1b0d03;
-    --danger: #f87171;
+    --bg: #1b1d25;
+    --surface: #252833;
+    --paper: #20222b;
+    --ink: #f3ede0;
+    --muted: #aaa49a;
+    --line: #3a3d49;
+    --line-strong: #565a68;
+    --dots: #33364180;
+
+    --coral: #f2705b;
+    --cobalt: #8ea4e6;
+    --pink: #a8505f;
+    --mustard: #e9b949;
+    --green: #2f5e3d;
+    --mint: #2f6765;
+    --sage: #4b5a33;
+    --peach: #7a4535;
+    --butter: #6e5a24;
+
+    --on-accent: #1b1d25;
+    --danger: #f08a78;
+    --chip: #343744;
+    --nav-ink: #c8d8c2;
+    --nav-on: #fff8ee;
+    --grain-opacity: 0.08;
+    --grain-blend: screen;
     color-scheme: dark;
   }
 }
+
 * { -webkit-tap-highlight-color: transparent; }
 html, body { margin: 0; background: var(--bg); color: var(--ink); font-family: var(--font-ui); }
 body { overscroll-behavior-y: none; }
+body::after {
+  content: ''; position: fixed; inset: 0; pointer-events: none; z-index: 50;
+  background-image: var(--grain); opacity: var(--grain-opacity); mix-blend-mode: var(--grain-blend);
+}
+h1, h2, h3 { font-family: var(--font-display); font-weight: 800; letter-spacing: -0.01em; }
+
+/* Buttons: soft pills of ink. */
 button {
-  font: inherit; color: var(--ink); background: var(--surface); border: 1px solid var(--line-strong);
-  border-radius: 10px; cursor: pointer; touch-action: manipulation;
+  font: inherit; font-weight: 600; color: var(--ink); background-color: var(--chip); background-image: var(--grain-soft);
+  border: 0; border-radius: 999px; cursor: pointer; touch-action: manipulation;
 }
 button:disabled { opacity: 0.45; cursor: default; }
-button.primary { background: var(--accent); border-color: var(--accent); color: var(--on-accent); font-weight: 600; }
-button.danger { color: var(--danger); }
-button:focus-visible, input:focus-visible, textarea:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+button:not(:disabled):active { transform: translate(1px, 1px); }
+button.primary { background-color: var(--accent); color: var(--on-accent); box-shadow: 3px 2px 0 var(--cobalt); }
+button.primary:not(:disabled):active { box-shadow: 1px 1px 0 var(--cobalt); }
+button.danger { background-color: transparent; background-image: none; color: var(--danger); box-shadow: inset 0 0 0 2.5px var(--danger); }
+button:focus-visible, input:focus-visible, textarea:focus-visible { outline: 3px solid var(--cobalt); outline-offset: 3px; }
+
+/* Round icon buttons. aria-pressed="true" marks a toggle that is on. */
+.icon-btn {
+  width: 48px; height: 48px; padding: 0; flex: none; display: grid; place-items: center;
+  border-radius: 50%; background-color: var(--chip);
+}
+.icon-btn svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+.icon-btn[aria-pressed='true'] { background-color: var(--cobalt); color: var(--surface); box-shadow: 2px 2px 0 var(--pink); }
+
+/* Sliders: ink track, blobby cobalt thumb. Set --fill (e.g. 40%) to colour the used part. */
+input[type='range'] { -webkit-appearance: none; appearance: none; height: 32px; background: transparent; margin: 0; cursor: pointer; }
+input[type='range']::-webkit-slider-runnable-track {
+  height: 8px; border-radius: 4px;
+  background: linear-gradient(90deg, var(--coral) 0 var(--fill, 0%), var(--line) var(--fill, 0%) 100%);
+}
+input[type='range']::-moz-range-track { height: 8px; border-radius: 4px; background: var(--line); }
+input[type='range']::-moz-range-progress { height: 8px; border-radius: 4px; background: var(--coral); }
+input[type='range']::-webkit-slider-thumb {
+  -webkit-appearance: none; width: 28px; height: 28px; margin-top: -10px; border: 0;
+  border-radius: 52% 48% 44% 56% / 50% 56% 44% 50%; background: var(--cobalt); box-shadow: 2px 2px 0 var(--pink);
+}
+input[type='range']::-moz-range-thumb {
+  width: 26px; height: 26px; border: 0; border-radius: 52% 48% 44% 56% / 50% 56% 44% 50%;
+  background: var(--cobalt); box-shadow: 2px 2px 0 var(--pink);
+}
+
+/* Text fields */
+.field {
+  font: inherit; font-size: 1.05rem; width: 100%; box-sizing: border-box; padding: 13px 16px; border: 0; border-radius: 16px;
+  background: var(--paper); color: var(--ink); box-shadow: 3px 3px 0 var(--pink), inset 0 0 0 2px var(--ink);
+}
+
+/* Cards: paper with a mint print offset behind. */
+.card {
+  background: var(--surface); border-radius: 24px; padding: 18px; box-shadow: 6px 6px 0 var(--mint);
+}
+
+/* Tabs: the active one gets a short ink line underneath. */
+.tabs { display: flex; gap: 4px; border-bottom: 2px solid var(--line); overflow-x: auto; scrollbar-width: none; }
+.tabs button {
+  flex: 1 0 auto; background: none; border-radius: 0; min-height: 44px; padding: 0 12px; position: relative;
+  color: var(--muted); font-weight: 600;
+}
+.tabs button[aria-selected='true'] { color: var(--ink); }
+.tabs button[aria-selected='true']::after {
+  content: ''; position: absolute; left: 18%; right: 18%; bottom: 2px; height: 4px; border-radius: 2px;
+  background: var(--coral); box-shadow: 2px 1px 0 var(--cobalt);
+}
+
+.visually-hidden {
+  position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap;
+}

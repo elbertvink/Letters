@@ -36,34 +36,49 @@
 </main>
 
 <nav aria-label="Hoofdmenu">
-  {#each tabs as tab}
-    <button class:active={view === tab.id} onclick={() => (view = tab.id)} aria-current={view === tab.id ? 'page' : undefined}>
-      <svg viewBox="0 0 24 24" aria-hidden="true"><path d={tab.icon} /></svg>
-      <span>{tab.label}</span>
-    </button>
-  {/each}
+  <svg class="edge" viewBox="0 0 390 18" preserveAspectRatio="none" aria-hidden="true">
+    <path d="M0 18V12C70 0 130 12 200 7C270 2 330 14 390 5V18Z" />
+  </svg>
+  <div class="tabs-row">
+    {#each tabs as tab}
+      <button class:active={view === tab.id} onclick={() => (view = tab.id)} aria-current={view === tab.id ? 'page' : undefined}>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d={tab.icon} /></svg>
+        <span>{tab.label}</span>
+      </button>
+    {/each}
+  </div>
 </nav>
 
 <style>
   header {
-    display: flex; align-items: center; gap: 10px; padding: calc(10px + env(safe-area-inset-top)) 16px 10px;
-    border-bottom: 1px solid var(--line); background: var(--bg); position: sticky; top: 0; z-index: 5;
+    display: flex; align-items: center; gap: 10px; padding: calc(12px + env(safe-area-inset-top)) 16px 8px;
+    background: var(--bg); position: sticky; top: 0; z-index: 5;
   }
   .logo {
-    width: 32px; height: 32px; border-radius: 9px; background: var(--accent); color: var(--on-accent);
-    display: grid; place-items: center; font-weight: 700; font-size: 0.95rem;
+    width: 38px; height: 38px; display: grid; place-items: center; flex: none;
+    border-radius: 52% 48% 46% 54% / 46% 54% 46% 54%; background-color: var(--coral); background-image: var(--grain-soft);
+    box-shadow: 3px 2px 0 var(--cobalt); color: #fff8ee; font-family: var(--font-display); font-weight: 800; font-size: 1rem;
   }
-  .brand { font-weight: 700; font-size: 1.1rem; }
-  .source { margin-left: auto; color: var(--muted); font-size: 0.85rem; }
-  main { padding-bottom: calc(76px + env(safe-area-inset-bottom)); }
-  nav {
-    position: fixed; bottom: 0; left: 0; right: 0; display: grid; grid-template-columns: repeat(3, 1fr);
-    background: var(--surface); border-top: 1px solid var(--line); padding-bottom: env(safe-area-inset-bottom); z-index: 5;
+  .brand { font-family: var(--font-display); font-weight: 800; font-size: 1.35rem; }
+  .source { margin-left: auto; color: var(--cobalt); font-size: 0.9rem; }
+  main { padding-bottom: calc(84px + env(safe-area-inset-bottom)); }
+  nav { position: fixed; bottom: 0; left: 0; right: 0; z-index: 5; color: var(--nav-bg); }
+  .edge { display: block; width: 100%; height: 16px; margin-bottom: -1px; }
+  .edge path { fill: currentColor; }
+  .tabs-row {
+    display: grid; grid-template-columns: repeat(3, 1fr); background-color: var(--nav-bg); background-image: var(--grain-soft);
+    padding: 0 8px env(safe-area-inset-bottom);
   }
   nav button {
-    border: 0; background: none; border-radius: 0; min-height: 64px; display: flex; flex-direction: column;
-    align-items: center; justify-content: center; gap: 4px; color: var(--muted); font-size: 0.78rem;
+    background: none; border-radius: 0; min-height: 64px; display: flex; flex-direction: column; position: relative;
+    align-items: center; justify-content: center; gap: 3px; color: var(--nav-ink); font-size: 0.8rem; font-weight: 500;
   }
-  nav button.active { color: var(--accent); }
-  nav svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  nav button.active { color: var(--nav-on); font-weight: 600; }
+  nav button.active::after {
+    content: ''; position: absolute; bottom: 6px; left: 50%; width: 30px; height: 4px; margin-left: -15px; border-radius: 2px;
+    background: var(--mustard); box-shadow: 2px 1px 0 var(--coral);
+  }
+  nav button:active { transform: none; }
+  nav svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+  nav button:focus-visible { outline-color: var(--mustard); outline-offset: -4px; }
 </style>
