@@ -4,6 +4,7 @@
   import TestExport from './components/TestExport.svelte';
   import ProjectMenu from './components/ProjectMenu.svelte';
   import { ALL_CHARS } from './lib/charsets.js';
+  import { i18n, setLang, t } from './lib/i18n.svelte.js';
 
   // The open tab (and letter) lives in the address, e.g. #tekenen/B, so a refresh keeps your place.
   const SLUGS = { letters: 'letters', draw: 'tekenen', test: 'testen' };
@@ -43,21 +44,28 @@
   }
 
   const tabs = [
-    { id: 'letters', label: 'Letters', icon: 'M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z' },
-    { id: 'draw', label: 'Tekenen', icon: 'M4 20l4-1 11-11-3-3L5 16zM14 6l3 3' },
-    { id: 'test', label: 'Testen', icon: 'M12 4v11M7 10l5 5 5-5M5 20h14' },
+    { id: 'letters', label: 'tabLetters', icon: 'M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z' },
+    { id: 'draw', label: 'tabDraw', icon: 'M4 20l4-1 11-11-3-3L5 16zM14 6l3 3' },
+    { id: 'test', label: 'tabTest', icon: 'M12 4v11M7 10l5 5 5-5M5 20h14' },
   ];
 </script>
 
 <svelte:window onhashchange={onHashChange} />
 
 <header>
-  <a class="home" href="#letters" onclick={(e) => { e.preventDefault(); view = 'letters'; }} aria-label="Letters, naar het overzicht">
+  <a class="home" href="#letters" onclick={(e) => { e.preventDefault(); view = 'letters'; }} aria-label={t('home')}>
     <img class="logo" src="{import.meta.env.BASE_URL}logo.png" alt="" width="44" height="44" />
     <span class="brand">Letters</span>
   </a>
   <ProjectMenu />
-  <a class="source" href="https://github.com/elbertvink/letters" target="_blank" rel="noopener">Broncode</a>
+  <button
+    class="icon-btn lang"
+    onclick={() => setLang(i18n.lang === 'nl' ? 'en' : 'nl')}
+    aria-label={t('switchLang')}
+    title={t('switchLang')}
+    lang={i18n.lang === 'nl' ? 'en' : 'nl'}
+  >{i18n.lang === 'nl' ? 'EN' : 'NL'}</button>
+  <a class="source" href="https://github.com/elbertvink/letters" target="_blank" rel="noopener">{t('source')}</a>
 </header>
 
 <main>
@@ -70,7 +78,7 @@
   {/if}
 </main>
 
-<nav aria-label="Hoofdmenu">
+<nav aria-label={t('mainMenu')}>
   <svg class="edge" viewBox="0 0 390 18" preserveAspectRatio="none" aria-hidden="true">
     <path d="M0 18V12C70 0 130 12 200 7C270 2 330 14 390 5V18Z" />
   </svg>
@@ -78,7 +86,7 @@
     {#each tabs as tab}
       <button class:active={view === tab.id} onclick={() => (view = tab.id)} aria-current={view === tab.id ? 'page' : undefined}>
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d={tab.icon} /></svg>
-        <span>{tab.label}</span>
+        <span>{t(tab.label)}</span>
       </button>
     {/each}
   </div>
@@ -93,6 +101,7 @@
   .home:focus-visible { outline: 3px solid var(--cobalt); outline-offset: 4px; }
   .logo { width: 44px; height: 44px; flex: none; display: block; transform: rotate(-3deg); }
   .brand { font-family: var(--font-display); font-weight: 500; font-size: 1.4rem; letter-spacing: -0.01em; margin-right: 4px; }
+  .lang { width: 44px; height: 44px; font-size: 0.85rem; font-weight: 700; letter-spacing: 0.04em; }
   .source { margin-left: auto; color: var(--cobalt); font-size: 0.9rem; }
   main { padding-bottom: calc(84px + env(safe-area-inset-bottom)); }
   nav { position: fixed; bottom: 0; left: 0; right: 0; z-index: 5; color: var(--nav-bg); }

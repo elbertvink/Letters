@@ -1,11 +1,24 @@
 // The user's font project, saved automatically in this browser.
+import { i18n } from './i18n.svelte.js';
+
 const KEY = 'letters.project.v1';
 
 // A new font gets a playful random name, such as "Zonnige Vulpen".
-const ADJECTIVES = ['Zonnige', 'Vrolijke', 'Zachte', 'Dappere', 'Kleine', 'Wilde', 'Lieve', 'Speelse', 'Rustige', 'Zwierige', 'Snelle', 'Verse', 'Warme', 'Gouden', 'Blije'];
-const NOUNS = ['Vulpen', 'Krul', 'Inktvis', 'Pluim', 'Zwaluw', 'Wolk', 'Golf', 'Kiezel', 'Veer', 'Ster', 'Mus', 'Tulp', 'Krijt', 'Letter', 'Lus'];
+const NAMES = {
+  nl: {
+    adjectives: ['Zonnige', 'Vrolijke', 'Zachte', 'Dappere', 'Kleine', 'Wilde', 'Lieve', 'Speelse', 'Rustige', 'Zwierige', 'Snelle', 'Verse', 'Warme', 'Gouden', 'Blije'],
+    nouns: ['Vulpen', 'Krul', 'Inktvis', 'Pluim', 'Zwaluw', 'Wolk', 'Golf', 'Kiezel', 'Veer', 'Ster', 'Mus', 'Tulp', 'Krijt', 'Letter', 'Lus'],
+  },
+  en: {
+    adjectives: ['Sunny', 'Merry', 'Gentle', 'Brave', 'Little', 'Wild', 'Sweet', 'Playful', 'Quiet', 'Swirly', 'Swift', 'Fresh', 'Warm', 'Golden', 'Happy'],
+    nouns: ['Pen', 'Curl', 'Squid', 'Plume', 'Swallow', 'Cloud', 'Wave', 'Pebble', 'Feather', 'Star', 'Sparrow', 'Tulip', 'Chalk', 'Letter', 'Loop'],
+  },
+};
 const pick = (list) => list[Math.floor(Math.random() * list.length)];
-export const randomName = () => `${pick(ADJECTIVES)} ${pick(NOUNS)}`;
+export const randomName = () => {
+  const n = NAMES[i18n.lang] ?? NAMES.nl;
+  return `${pick(n.adjectives)} ${pick(n.nouns)}`;
+};
 const OLD_DEFAULT_NAME = 'Mijn Handschrift';
 
 function empty() {
@@ -73,7 +86,7 @@ export function exportJson() {
 
 export function importJson(text) {
   const data = JSON.parse(text);
-  if (typeof data !== 'object' || !data || typeof data.glyphs !== 'object') throw new Error('Geen geldig projectbestand');
+  if (typeof data !== 'object' || !data || typeof data.glyphs !== 'object') throw new Error('Geen geldig projectbestand / not a valid project file');
   const next = { ...empty(), ...data };
   for (const k of Object.keys(project)) delete project[k];
   Object.assign(project, next);

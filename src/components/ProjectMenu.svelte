@@ -2,6 +2,7 @@
   // Save, open and start over: lives in the top bar so it is reachable from every screen.
   import { fileBaseName } from '../lib/font.js';
   import { download } from '../lib/download.js';
+  import { t } from '../lib/i18n.svelte.js';
   import { project, drawnCount, exportJson, importJson, resetProject } from '../lib/project.svelte.js';
 
   let open = $state(false);
@@ -34,17 +35,17 @@
     if (!file) return;
     try {
       importJson(await file.text());
-      say('Project geopend.');
+      say(t('opened'));
     } catch (err) {
-      say('Dit bestand kon niet worden geopend: ' + err.message);
+      say(t('openFailed') + err.message);
     }
   }
 
   function startOver() {
     open = false;
-    if (confirm('Alle getekende letters wissen en opnieuw beginnen?')) {
+    if (confirm(t('startOverAsk'))) {
       resetProject();
-      say('Je begint met een leeg project.');
+      say(t('startedOver'));
     }
   }
 
@@ -63,8 +64,8 @@
 <div class="menu" bind:this={root}>
   <button
     class="icon-btn trigger"
-    aria-label="Project"
-    title="Project"
+    aria-label={t('project')}
+    title={t('project')}
     aria-haspopup="true"
     aria-expanded={open}
     onclick={() => (open = !open)}
@@ -72,20 +73,20 @@
     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" /></svg>
   </button>
   {#if open}
-    <div class="panel" role="menu" aria-label="Project">
+    <div class="panel" role="menu" aria-label={t('project')}>
       <button role="menuitem" onclick={saveProject} disabled={!done}>
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14" /></svg>
-        Bewaar project
+        {t('saveProject')}
       </button>
       <button role="menuitem" onclick={chooseFile}>
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" /></svg>
-        Open project
+        {t('openProject')}
       </button>
       <button role="menuitem" class="danger-item" onclick={startOver} disabled={!done}>
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.3-5.6M4 4v4h4" /></svg>
-        Opnieuw beginnen
+        {t('startOver')}
       </button>
-      <p class="hint">Een projectbestand bewaart je tekeningen, zodat je later of op een ander apparaat verder kunt.</p>
+      <p class="hint">{t('projectHint')}</p>
     </div>
   {/if}
   <input bind:this={fileInput} type="file" accept=".json,application/json" hidden onchange={openProject} />

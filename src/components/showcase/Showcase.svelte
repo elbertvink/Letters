@@ -2,6 +2,8 @@
   // Moodboard of real-looking scenes with the user's own font: text sits inside each photo's
   // card, paper or open space, and is sized to fit that frame exactly.
 
+  import { t } from '../../lib/i18n.svelte.js';
+
   let { family = '', text = '' } = $props();
 
   // Frames are percentages of the image (left, top, right, bottom), measured on the photo itself.
@@ -26,7 +28,7 @@
 
   // Letters not drawn yet fall back to the app's own calm sans, never to a decorative system script.
   const fontFamily = $derived(family ? `'${family}', 'Work Sans', sans-serif` : `'Work Sans', sans-serif`);
-  const words = $derived(text.trim() || 'Schrijf hier je eigen tekst');
+  const words = $derived(text.trim() || t('sampleEmpty'));
   // The open-sky and pattern tiles get one short line; cards and paper get the whole text.
   const short = $derived((words.match(/^[^.!?\n]+[.!?]?/)?.[0] ?? words).trim());
 
@@ -113,10 +115,10 @@
 </div>
 
 <p class="credits">
-  Foto's van de feestkaart en het kaartje:
-  <a href="https://www.pexels.com/photo/6826280/" target="_blank" rel="noopener">Daniel Enamorado</a> en
+  {t('credits')}
+  <a href="https://www.pexels.com/photo/6826280/" target="_blank" rel="noopener">Daniel Enamorado</a> {t('and')}
   <a href="https://www.pexels.com/photo/7957637/" target="_blank" rel="noopener">Eva Bronzini</a>
-  via Pexels (<a href="https://www.pexels.com/license/" target="_blank" rel="noopener">Pexels-licentie</a>). Overige beelden: project Letters.
+  {t('via')} (<a href="https://www.pexels.com/license/" target="_blank" rel="noopener">{t('license')}</a>). {t('otherImages')}
 </p>
 
 <style>
