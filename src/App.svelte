@@ -52,8 +52,10 @@
 <svelte:window onhashchange={onHashChange} />
 
 <header>
-  <span class="logo" aria-hidden="true">Aa</span>
-  <span class="brand">Letters</span>
+  <a class="home" href="#letters" onclick={(e) => { e.preventDefault(); view = 'letters'; }} aria-label="Letters, naar het overzicht">
+    <span class="logo" aria-hidden="true">Aa</span>
+    <span class="brand">Letters</span>
+  </a>
   <ProjectMenu />
   <a class="source" href="https://github.com/elbertvink/letters" target="_blank" rel="noopener">Broncode</a>
 </header>
@@ -87,6 +89,8 @@
     display: flex; align-items: center; gap: 10px; padding: calc(12px + env(safe-area-inset-top)) 16px 8px;
     background: var(--bg); position: sticky; top: 0; z-index: 5;
   }
+  .home { display: flex; align-items: center; gap: 10px; color: inherit; text-decoration: none; border-radius: 12px; }
+  .home:focus-visible { outline: 3px solid var(--cobalt); outline-offset: 4px; }
   .logo {
     width: 38px; height: 38px; display: grid; place-items: center; flex: none;
     border-radius: 52% 48% 46% 54% / 46% 54% 46% 54%; background-color: var(--coral); background-image: var(--grain-soft);

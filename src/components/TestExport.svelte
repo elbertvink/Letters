@@ -81,6 +81,7 @@
 
   <div class="card try">
     <h2>Probeer het uit</h2>
+    <div class="write">
     <textarea
       bind:value={text}
       rows="4"
@@ -88,13 +89,14 @@
       style:font-family={previewFamily ? `'${previewFamily}', var(--font-ui)` : undefined}
       aria-label="Voorbeeldtekst"
     ></textarea>
-    <div class="try-foot">
-      {#if !done}<p class="hint">Teken eerst een paar letters, dan verschijnt hier je eigen handschrift.</p>{/if}
-      <button onclick={exportSvg} disabled={!done}>
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14" /></svg>
-        Download als SVG
-      </button>
+      {#if done}
+        <button class="svg-btn" onclick={exportSvg}>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14" /></svg>
+          Download voorbeeldtekst als SVG
+        </button>
+      {/if}
     </div>
+    {#if !done}<p class="hint try-hint">Teken eerst een paar letters, dan verschijnt hier je eigen handschrift.</p>{/if}
   </div>
 
   {#if done}
@@ -126,21 +128,27 @@
   .name { display: flex; flex-direction: column; gap: 8px; font-weight: 600; }
   .name .field { font-weight: 400; }
   h2 { font-size: 1.3rem; margin: 0 0 12px; }
-  textarea {
+  /* The green field: text on top, the SVG download in its bottom-right corner. */
+  .write {
     /* Soft pastel sage, still dark enough for white text at this size (3:1). */
     --moss: #7a9c74;
+    display: flex; flex-direction: column; border-radius: 18px; background-color: var(--moss); background-image: var(--grain-soft);
+    box-shadow: 4px 4px 0 var(--sage), inset 0 0 0 2px var(--ink);
+  }
+  .write:focus-within { outline: 3px solid var(--mustard); outline-offset: 3px; }
+  textarea {
     width: 100%; box-sizing: border-box; font-size: 2.2rem; line-height: 1.3; padding: 16px 18px; border-radius: 18px; margin: 0;
-    border: 0; background-color: var(--moss); background-image: var(--grain-soft); color: #fffdf6; resize: vertical;
-    box-shadow: 4px 4px 0 var(--sage), inset 0 0 0 2px var(--ink); caret-color: #fffdf6; text-shadow: 0 1px 2px rgba(40, 60, 35, 0.25);
+    border: 0; background: transparent; color: #fffdf6; resize: vertical; caret-color: #fffdf6; text-shadow: 0 1px 2px rgba(40, 60, 35, 0.25);
   }
   textarea::selection { background: var(--mustard); color: var(--ink); }
-  textarea:focus-visible { outline-color: var(--mustard); }
-  .try-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; margin-top: 12px; }
-  .try-foot .hint { flex: 1 1 220px; margin: 0; }
-  .try-foot button {
-    min-height: 44px; padding: 0 16px; display: inline-flex; align-items: center; gap: 8px; font-size: 0.95rem;
+  textarea:focus-visible { outline: none; }
+  .svg-btn {
+    align-self: flex-end; margin: 0 12px 12px; max-width: calc(100% - 24px); box-sizing: border-box;
+    min-height: 44px; padding: 0 16px; display: inline-flex; align-items: center; gap: 8px; font-size: 0.9rem; text-align: left;
+    background-color: #fffdf6; color: #2f4a2b; box-shadow: 2px 2px 0 var(--ink);
   }
-  .try-foot svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+  .svg-btn svg { width: 20px; height: 20px; flex: none; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+  .try-hint { margin: 12px 0 0; }
   .hint { color: var(--muted); margin: 0 0 14px; font-size: 0.95rem; line-height: 1.4; }
   .row { display: flex; flex-wrap: wrap; gap: 12px; }
   .row button { min-height: 50px; padding: 0 20px; flex: 1 1 auto; }

@@ -20,7 +20,6 @@
 <section class="overview">
   <div class="intro">
     <h1>Jouw handschrift als lettertype</h1>
-    <p>Tik op een letter en teken hem met je vinger of pen. Alles wordt bewaard op dit apparaat.</p>
   </div>
   <div class="progress" aria-label="Voortgang">
     <div class="bar"><span style:width="{(done / ALL_CHARS.length) * 100}%"></span></div>
@@ -55,7 +54,6 @@
 <style>
   .overview { padding: 8px 16px 24px; max-width: 960px; margin: 0 auto; }
   .intro h1 { font-size: 1.85rem; margin: 6px 0 8px; line-height: 1.1; max-width: 22ch; }
-  .intro p { margin: 0; color: var(--muted); line-height: 1.45; max-width: 46ch; }
   .progress { display: flex; align-items: center; gap: 12px; margin-top: 18px; }
   .bar { flex: 1; height: 12px; border-radius: 6px; background: var(--line); overflow: hidden; }
   .bar span { display: block; height: 100%; background-color: var(--coral); background-image: var(--grain-soft); border-radius: 6px; transition: width 0.3s; }
@@ -75,7 +73,6 @@
   @media (min-width: 768px) {
     .overview { padding: 16px 32px 32px; }
     .intro h1 { font-size: 2.4rem; }
-    .intro p { font-size: 1.1rem; }
     h2 { font-size: 1.35rem; margin-top: 32px; }
     .grid { grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); gap: 14px; }
     .ghost { font-size: 2.3rem; }
