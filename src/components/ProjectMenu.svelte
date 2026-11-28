@@ -98,7 +98,7 @@
   .trigger[aria-expanded='true'] { background-color: var(--cobalt); color: var(--surface); }
   .panel {
     position: fixed; top: calc(62px + env(safe-area-inset-top)); left: 16px; z-index: 20; width: min(290px, calc(100vw - 32px));
-    background: var(--surface); border-radius: 20px; padding: 8px; box-shadow: 5px 5px 0 var(--mint), 0 10px 30px rgba(30, 36, 48, 0.15);
+    background: var(--surface); border-radius: 20px; padding: 8px; box-shadow: 5px 5px 0 var(--mint), inset 0 0 0 2px var(--ink), 0 10px 30px rgba(30, 36, 48, 0.15);
     display: flex; flex-direction: column; gap: 2px;
   }
   .panel button {
