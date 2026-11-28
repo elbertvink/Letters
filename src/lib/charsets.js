@@ -9,4 +9,4 @@ export const GROUPS = [
 
 export const ALL_CHARS = GROUPS.flatMap((g) => g.chars);
 
-export const SAMPLE_TEXT = 'Lieve Max, kom je zaterdag quizzen? We bakken wafels, drinken chocomelk en doen yoga op het strand.';
+export const SAMPLE_TEXT = 'Jouw eigen letters op digitaal papier';
