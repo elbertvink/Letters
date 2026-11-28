@@ -5,7 +5,7 @@
   import { ALL_CHARS } from '../lib/charsets.js';
   import { download } from '../lib/download.js';
   import Showcase from './showcase/Showcase.svelte';
-  import { project, save, drawnCount } from '../lib/project.svelte.js';
+  import { project, save, drawnCount, penStyle } from '../lib/project.svelte.js';
 
   let text = $state(t('sample'));
   // An unchanged sample sentence follows the language switch; your own text stays.
@@ -23,21 +23,29 @@
 
   const done = $derived(drawnCount());
 
-  // Rebuild the preview font whenever the drawings change (also after opening or resetting a project).
+  // Light and Bold are the same drawings with a thinner or thicker pen; the chosen one is previewed and exported.
+  let variant = $state('Regular');
+  const VARIANT_IDS = ['Light', 'Regular', 'Bold'];
+  const weightOf = (v) => (v === 'Light' ? Number(project.light) || 0.6 : v === 'Bold' ? Number(project.bold) || 1.5 : 1);
+  const style = $derived(penStyle(weightOf(variant)));
+  const pct = (x) => `${Math.round(x * 100)}%`;
+
+  // Rebuild the preview font whenever the drawings, pen options or variant change.
   $effect(() => {
     const glyphs = JSON.stringify(project.glyphs);
+    const s = { ...style };
     clearTimeout(timer);
-    timer = setTimeout(() => refreshPreview(JSON.parse(glyphs)), previewFamily ? 300 : 0);
+    timer = setTimeout(() => refreshPreview(JSON.parse(glyphs), s), previewFamily ? 300 : 0);
   });
   onDestroy(() => clearTimeout(timer));
 
-  async function refreshPreview(glyphs) {
+  async function refreshPreview(glyphs, s) {
     if (!drawnCount()) {
       previewFamily = '';
       return;
     }
     try {
-      const buffer = toOtf(buildFont(project.name, glyphs));
+      const buffer = toOtf(buildFont(project.name, glyphs, { style: s, variant }));
       const family = `LettersPreview${++counter}`;
       const next = new FontFace(family, buffer);
       await next.load();
@@ -51,7 +59,7 @@
   }
 
   function currentFont() {
-    return buildFont(project.name, $state.snapshot(project.glyphs));
+    return buildFont(project.name, $state.snapshot(project.glyphs), { style: penStyle(weightOf(variant)), variant });
   }
 
   async function exportFont(kind) {
@@ -59,7 +67,7 @@
     message = '';
     try {
       const font = currentFont();
-      const name = fileBaseName(project.name);
+      const name = `${fileBaseName(project.name)}-${variant}`;
       if (kind === 'otf') download(toOtf(font), `${name}.otf`, 'font/otf');
       else download(await toTtf(font), `${name}.ttf`, 'font/ttf');
     } catch (err) {
@@ -73,7 +81,7 @@
     message = '';
     try {
       const svg = textToSvg(currentFont(), text.trim() || ' ', { size: 120, color: '#1e2430', maxWidth: 2000 });
-      download(svg, `${fileBaseName(project.name)}-${t('svgFile')}.svg`, 'image/svg+xml');
+      download(svg, `${fileBaseName(project.name)}-${variant}-${t('svgFile')}.svg`, 'image/svg+xml');
     } catch (err) {
       message = t('svgFailed') + err.message;
     }
@@ -89,12 +97,35 @@
       {t('fontName')}
       <input class="field" bind:value={project.name} oninput={save} maxlength="40" />
     </label>
+    <fieldset class="variants">
+      <legend>{t('variants')}</legend>
+      <div class="seg" role="group" aria-label={t('variants')}>
+        {#each VARIANT_IDS as id (id)}
+          <button class:on={variant === id} aria-pressed={variant === id} onclick={() => (variant = id)}>{id}</button>
+        {/each}
+      </div>
+      <label class="weight">
+        <span class="lbl">Light</span>
+        <input type="range" min="0.3" max="0.95" step="0.05" bind:value={project.light}
+          oninput={() => (variant = 'Light')} onchange={save}
+          style:--fill="{((project.light - 0.3) / 0.65) * 100}%" aria-valuetext={pct(project.light)} />
+        <span class="pct">{pct(project.light)}</span>
+      </label>
+      <label class="weight">
+        <span class="lbl">Bold</span>
+        <input type="range" min="1.1" max="2.5" step="0.05" bind:value={project.bold}
+          oninput={() => (variant = 'Bold')} onchange={save}
+          style:--fill="{((project.bold - 1.1) / 1.4) * 100}%" aria-valuetext={pct(project.bold)} />
+        <span class="pct">{pct(project.bold)}</span>
+      </label>
+      <p class="hint">{t('variantHint')}</p>
+    </fieldset>
     <div class="row">
       <button class="primary" onclick={() => exportFont('ttf')} disabled={!done || busy}>
-        {busy === 'ttf' ? t('busy') : 'Download TTF'}
+        {busy === 'ttf' ? t('busy') : `${variant} TTF`}
       </button>
       <button onclick={() => exportFont('otf')} disabled={!done || busy}>
-        {busy === 'otf' ? t('busy') : 'Download OTF'}
+        {busy === 'otf' ? t('busy') : `${variant} OTF`}
       </button>
     </div>
     <button class="svg-btn" onclick={exportSvg} disabled={!done}>
@@ -127,6 +158,22 @@
   .svg-btn svg { width: 20px; height: 20px; flex: none; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
   .row { display: flex; flex-wrap: wrap; gap: 12px; }
   .row button { min-height: 50px; padding: 0 20px; flex: 1 1 auto; }
+  .variants { border: 0; padding: 0; margin: 0 0 18px; min-width: 0; }
+  .variants legend { padding: 0; margin: 0 0 8px; font-weight: 600; }
+  .seg { display: flex; padding: 4px; border-radius: 999px; background: var(--line); margin-bottom: 10px; }
+  .seg button {
+    flex: 1; min-height: 40px; padding: 0 10px; border-radius: 999px; font-size: 0.95rem; font-weight: 600;
+    background: transparent; background-image: none; box-shadow: none; color: var(--muted);
+  }
+  .seg button.on { background: var(--paper); color: var(--ink); box-shadow: 2px 2px 0 var(--line-strong); }
+  .seg button:nth-child(1) { font-weight: 300; }
+  .seg button:nth-child(3) { font-weight: 800; }
+  .weight { display: flex; align-items: center; font-size: 0.9rem; font-weight: 600; }
+  .weight > * + * { margin-left: 10px; }
+  .weight .lbl { flex: none; width: 3.4em; }
+  .weight input { flex: 1; min-width: 0; height: 40px; }
+  .weight .pct { flex: none; width: 3.4em; text-align: right; font-variant-numeric: tabular-nums; font-weight: 500; color: var(--muted); }
+  .hint { margin: 6px 0 0; font-size: 0.8rem; color: var(--muted); line-height: 1.4; }
   .message { color: var(--danger); font-weight: 600; margin: 0; }
   .credits { margin-bottom: 0; font-size: 0.75rem; color: var(--muted); line-height: 1.4; }
   .credits a { color: inherit; }

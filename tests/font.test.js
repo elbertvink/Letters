@@ -142,3 +142,41 @@ test('wraps long text by width and keeps newlines', () => {
   assert.deepEqual(wrapText(font, 'A A A A', 100, w + 1), ['A A', 'A A']);
   assert.deepEqual(wrapText(font, 'A\n\nA', 100, 9999), ['A', '', 'A']);
 });
+
+test('straightening pulls a wobbly line onto a straight one', async () => {
+  const { straightenPoints } = await import('../src/lib/font.js');
+  const wobbly = Array.from({ length: 40 }, (_, i) => [100 + i * 20, 500 + (i % 2 ? 12 : -12), 0.5]);
+  const straight = straightenPoints(wobbly, 1);
+  assert.ok(straight.every(([, y]) => Math.abs(y - 500) <= 13), 'stays on the line between the end points');
+  // Every point lies on the line from the first to the last point.
+  const [[x0, y0], [x1, y1]] = [straight[0], straight[straight.length - 1]];
+  assert.ok(straight.every(([x, y]) => Math.abs(y - (y0 + ((y1 - y0) * (x - x0)) / (x1 - x0))) < 0.5), 'no wobble left');
+  assert.deepEqual(straightenPoints(wobbly, 0), wobbly, 'strength 0 leaves the stroke alone');
+  const corner = [...Array.from({ length: 20 }, (_, i) => [100, 100 + i * 20, 0.5]), ...Array.from({ length: 20 }, (_, i) => [100 + i * 20, 500, 0.5])];
+  assert.ok(straightenPoints(corner, 1).some(([x, y]) => x === 100 && y >= 480), 'a real corner is kept');
+});
+
+test('Light and Bold variants are thinner and thicker, with the right weight class', () => {
+  const area = (font) => {
+    const b = font.charToGlyph('o').getBoundingBox();
+    return (b.x2 - b.x1) * (b.y2 - b.y1);
+  };
+  const make = (variant, weight) => opentype.parse(toOtf(buildFont('Test Hand', glyphs, { variant, style: { taper: true, straighten: 0, weight } })));
+  const light = make('Light', 0.6);
+  const regular = make('Regular', 1);
+  const bold = make('Bold', 1.6);
+  assert.equal(light.tables.os2.usWeightClass, 300);
+  assert.equal(bold.tables.os2.usWeightClass, 700);
+  assert.equal(bold.getEnglishName('fontSubfamily'), 'Bold');
+  assert.ok(area(light) < area(regular) && area(regular) < area(bold));
+});
+
+test('taper off gives an even stroke width', () => {
+  const s = { size: 60, pen: false, points: Array.from({ length: 30 }, (_, i) => [100 + i * 25, 500 - (i * i) % 7, 0.5]) };
+  const widthAt = (outline) => {
+    const ys = outline.filter(([x]) => Math.abs(x - 450) < 15).map(([, y]) => y);
+    return Math.max(...ys) - Math.min(...ys);
+  };
+  const even = strokeOutlinePoints(s, { taper: false, straighten: 0, weight: 1 });
+  assert.ok(Math.abs(widthAt(even) - 60) < 8, `even width close to pen size, got ${widthAt(even)}`);
+});

@@ -13,20 +13,81 @@ export const DESCENDER = BASELINE - EM; // negative: font units below baseline
 const SIDE_BEARING = 40;
 const SPACE_WIDTH = 280;
 
-export function strokeOptions(stroke) {
+/**
+ * How strokes are turned into ink. These apply to every letter at once, so they can be changed afterwards.
+ * - taper: lines go thin to thick with drawing speed (or pen pressure); off gives an even width.
+ * - straighten: 0 to 1, how strongly wobbly lines are pulled straight.
+ * - weight: multiplies the pen size, for Light and Bold variants.
+ */
+export const DEFAULT_STYLE = { taper: true, straighten: 0, weight: 1 };
+
+export function strokeOptions(stroke, style = DEFAULT_STYLE) {
+  const { taper = true, weight = 1 } = style;
   return {
-    size: stroke.size,
-    thinning: 0.6,
+    size: stroke.size * weight,
+    thinning: taper ? 0.6 : 0,
     smoothing: 0.5,
     streamline: 0.4,
-    simulatePressure: !stroke.pen,
+    simulatePressure: taper && !stroke.pen,
     last: true,
   };
 }
 
 /** Outline polygon (canvas coordinates) for one stroke. */
-export function strokeOutline(stroke) {
-  return getStroke(stroke.points, strokeOptions(stroke));
+export function strokeOutline(stroke, style = DEFAULT_STYLE) {
+  const points = style.straighten > 0 ? straightenPoints(stroke.points, style.straighten) : stroke.points;
+  return getStroke(points, strokeOptions(stroke, style));
+}
+
+// Largest deviation (in 1000-unit canvas coordinates) that straightening removes at full strength.
+const MAX_STRAIGHTEN = 60;
+const RESAMPLE_STEP = 6;
+
+/**
+ * Pulls a stroke straight: wobbles smaller than the tolerance disappear (Ramer-Douglas-Peucker), and the
+ * remaining corners are joined by straight lines. The result is resampled so the ink stays smooth.
+ * @param {number[][]} points  [x, y, pressure]
+ * @param {number} strength  0 (off) to 1 (strong)
+ */
+export function straightenPoints(points, strength) {
+  if (points.length < 3 || strength <= 0) return points;
+  const tolerance = Math.min(1, strength) * MAX_STRAIGHTEN;
+  const keep = new Uint8Array(points.length);
+  keep[0] = keep[points.length - 1] = 1;
+  const stack = [[0, points.length - 1]];
+  while (stack.length) {
+    const [a, b] = stack.pop();
+    let worst = -1;
+    let far = 0;
+    for (let i = a + 1; i < b; i++) {
+      const d = distToSegment(points[i], points[a], points[b]);
+      if (d > far) { far = d; worst = i; }
+    }
+    if (worst > 0 && far > tolerance) {
+      keep[worst] = 1;
+      stack.push([a, worst], [worst, b]);
+    }
+  }
+  const corners = points.filter((_, i) => keep[i]);
+  const out = [corners[0]];
+  for (let i = 1; i < corners.length; i++) {
+    const [x0, y0, p0 = 0.5] = corners[i - 1];
+    const [x1, y1, p1 = 0.5] = corners[i];
+    const steps = Math.max(1, Math.round(Math.hypot(x1 - x0, y1 - y0) / RESAMPLE_STEP));
+    for (let s = 1; s <= steps; s++) {
+      const t = s / steps;
+      out.push([x0 + (x1 - x0) * t, y0 + (y1 - y0) * t, p0 + (p1 - p0) * t]);
+    }
+  }
+  return out;
+}
+
+function distToSegment([px, py], [ax, ay], [bx, by]) {
+  const dx = bx - ax;
+  const dy = by - ay;
+  const len2 = dx * dx + dy * dy;
+  const t = len2 ? Math.max(0, Math.min(1, ((px - ax) * dx + (py - ay) * dy) / len2)) : 0;
+  return Math.hypot(px - (ax + t * dx), py - (ay + t * dy));
 }
 
 /** SVG path data for an outline polygon, smoothed with quadratic curves. */
@@ -47,9 +108,9 @@ export function outlineToSvg(pts) {
  * Stroke outlines can overlap each other and even themselves; without a real union those
  * overlaps show up as white gaps where the fill rule cancels out.
  */
-export function glyphRings(strokes) {
+export function glyphRings(strokes, style = DEFAULT_STYLE) {
   const polys = strokes
-    .map(strokeOutline)
+    .map((s) => strokeOutline(s, style))
     .filter((o) => o.length >= 3)
     .map((o) => [[...o.map(([x, y]) => [x, y]), [o[0][0], o[0][1]]]]);
   if (!polys.length) return [];
@@ -78,13 +139,13 @@ function signedArea(pts) {
 }
 
 /** One SVG path for a whole letter. */
-export function glyphSvg(strokes) {
-  return glyphRings(strokes).map(outlineToSvg).join('');
+export function glyphSvg(strokes, style = DEFAULT_STYLE) {
+  return glyphRings(strokes, style).map(outlineToSvg).join('');
 }
 
 /** Builds an opentype.js glyph from the strokes of one character. */
-function buildGlyph(char, strokes) {
-  const rings = glyphRings(strokes);
+function buildGlyph(char, strokes, style) {
+  const rings = glyphRings(strokes, style);
   if (!rings.length) return null;
 
   let minX = Infinity;
@@ -121,24 +182,30 @@ function glyphName(char) {
   return 'uni' + cp.toString(16).toUpperCase().padStart(4, '0');
 }
 
+// Variants of one family and their OS/2 weight class (opentype.js sets the bold flags from it).
+export const VARIANTS = { Light: { weightClass: 300 }, Regular: { weightClass: 400 }, Bold: { weightClass: 700 } };
+
 /**
  * @param {string} familyName
  * @param {Record<string, {strokes: any[]}>} glyphs  keyed by character
+ * @param {{style?: object, variant?: 'Light'|'Regular'|'Bold'}} [options]
  * @returns {opentype.Font}
  */
-export function buildFont(familyName, glyphs) {
+export function buildFont(familyName, glyphs, { style = DEFAULT_STYLE, variant = 'Regular' } = {}) {
   const list = [
     new opentype.Glyph({ name: '.notdef', advanceWidth: 500, path: new opentype.Path() }),
     new opentype.Glyph({ name: 'space', unicode: 32, advanceWidth: SPACE_WIDTH, path: new opentype.Path() }),
   ];
   for (const [char, g] of Object.entries(glyphs)) {
     if (char === ' ') continue;
-    const glyph = buildGlyph(char, g.strokes || []);
+    const glyph = buildGlyph(char, g.strokes || [], style);
     if (glyph) list.push(glyph);
   }
+  const v = VARIANTS[variant] ?? VARIANTS.Regular;
   return new opentype.Font({
     familyName: familyName || 'Mijn Handschrift',
-    styleName: 'Regular',
+    styleName: variant in VARIANTS ? variant : 'Regular',
+    weightClass: v.weightClass,
     unitsPerEm: EM,
     ascender: ASCENDER,
     descender: DESCENDER,
