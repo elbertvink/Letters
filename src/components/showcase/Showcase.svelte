@@ -1,43 +1,33 @@
 <script>
   // Moodboard of real-looking scenes with the user's own font: text sits inside each photo's
   // card, paper or open space, and is sized to fit that frame exactly.
-  import { onDestroy } from 'svelte';
 
   let { family = '', text = '' } = $props();
 
   // Frames are percentages of the image (left, top, right, bottom), measured on the photo itself.
-  const TILES = [
-    { id: 'bureau', label: 'Briefpapier', w: 1200, h: 900, frame: [33, 21, 66.5, 80], ink: '#2b2a35', paper: true, full: true, align: 'left' },
-    { id: 'golven', label: 'Golfjes', w: 1000, h: 1000, frame: [14, 18, 86, 82], ink: '#2e4a94' },
-    { id: 'kaartje', label: 'Kaartje', w: 800, h: 1200, frame: [22, 24, 77.5, 75], ink: '#2f3b2c', paper: true, full: true },
-    { id: 'zonsondergang', label: 'Zonsondergang', w: 800, h: 1000, frame: [12, 14, 88, 86], ink: '#fffaf0', glow: true, full: true,
+  const T = {
+    bureau: { w: 1200, h: 900, frame: [33, 21, 66.5, 80], ink: '#2b2a35', paper: true, full: true, align: 'left' },
+    golven: { w: 1000, h: 1000, frame: [14, 18, 86, 82], ink: '#2e4a94' },
+    kaartje: { w: 800, h: 1200, frame: [22, 24, 77.5, 75], ink: '#2f3b2c', paper: true, full: true },
+    zonsondergang: { w: 800, h: 1000, frame: [12, 14, 88, 86], ink: '#fffaf0', glow: true, full: true,
       bg: 'linear-gradient(165deg, #ffd58a 0%, #f9a26c 42%, #e4553f 78%, #b8344a 100%)' },
-    { id: 'meer', label: 'Stil meer', w: 1200, h: 675, frame: [10, 34, 90, 88], ink: '#fffaf0', glow: true },
-    { id: 'ruitjes', label: 'Ruitjes', w: 750, h: 1000, frame: [16, 20, 84, 80], ink: '#4a6340' },
-    { id: 'feestkaart', label: 'Feestkaart', w: 1200, h: 800, frame: [27, 29, 74.5, 71], ink: '#1f2b4d', paper: true, full: true },
-    { id: 'bos', label: 'Mist', w: 800, h: 1000, frame: [12, 10, 88, 56], ink: '#283845' },
-    { id: 'gloed', label: 'Gloed', w: 1000, h: 800, frame: [12, 16, 88, 84], ink: '#5a2414',
+    meer: { w: 1200, h: 675, frame: [10, 34, 90, 88], ink: '#fffaf0', glow: true },
+    ruitjes: { w: 750, h: 1000, frame: [16, 20, 84, 80], ink: '#4a6340' },
+    feestkaart: { w: 1200, h: 800, frame: [27, 29, 74.5, 71], ink: '#1f2b4d', paper: true, full: true },
+    bos: { w: 800, h: 1000, frame: [12, 10, 88, 56], ink: '#283845' },
+    gloed: { w: 1000, h: 800, frame: [12, 16, 88, 84], ink: '#5a2414',
       bg: 'radial-gradient(120% 90% at 20% 15%, #fff1d6 0%, #ffd2a6 35%, #f6a98f 65%, #e98a8f 100%)' },
-    { id: 'bloemen', label: 'Bloemetjes', w: 1200, h: 800, frame: [16, 20, 84, 80], ink: '#a8432c' },
-  ];
+    bloemen: { w: 1200, h: 800, frame: [16, 20, 84, 80], ink: '#a8432c' },
+  };
+  // Straight rows: one wide image, then two side by side, and so on.
+  const ROWS = [['bureau'], ['golven', 'kaartje'], ['meer'], ['zonsondergang', 'ruitjes'], ['feestkaart'], ['bos', 'gloed'], ['bloemen']]
+    .map((ids) => ids.map((id) => ({ id, ...T[id] })));
   const BASE = import.meta.env.BASE_URL;
-
-  let photoUrl = $state('');
-  let photoInput;
 
   const fontFamily = $derived(family ? `'${family}', cursive` : 'cursive');
   const words = $derived(text.trim() || 'Schrijf hier je eigen tekst');
   // The open-sky and pattern tiles get one short line; cards and paper get the whole text.
   const short = $derived((words.match(/^[^.!?\n]+[.!?]?/)?.[0] ?? words).trim());
-
-  function onPhoto(e) {
-    const file = e.currentTarget.files?.[0];
-    e.currentTarget.value = '';
-    if (!file) return;
-    if (photoUrl) URL.revokeObjectURL(photoUrl);
-    photoUrl = URL.createObjectURL(file); // stays on this device, never uploaded
-  }
-  onDestroy(() => photoUrl && URL.revokeObjectURL(photoUrl));
 
   /** Pick the largest font size at which the text still fits its frame. */
   function fit(node, _deps) {
@@ -84,8 +74,10 @@
 </svg>
 
 <div class="board" style:--mb-font={fontFamily}>
-  {#each TILES as t (t.id)}
-    <figure class="tile">
+  {#each ROWS as row}
+  <div class="row">
+  {#each row as t (t.id)}
+    <figure class="tile" style:flex-grow={t.w / t.h}>
       <div class="photo" style:aspect-ratio="{t.w} / {t.h}">
         {#if t.bg}
           <div class="gradient" style:background={t.bg}></div>
@@ -108,22 +100,8 @@
       </div>
     </figure>
   {/each}
-
-  <figure class="tile">
-    <div class="photo own" class:empty={!photoUrl} style:aspect-ratio="4 / 5">
-      {#if photoUrl}
-        <img src={photoUrl} alt="" />
-        <div class="frame glow" style:inset="12%" style:--ink="#ffffff" style:text-align="center">
-          <p use:fit={[short, fontFamily, photoUrl]}>{short}</p>
-        </div>
-      {/if}
-      <button class="pick" onclick={() => photoInput.click()}>
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h3l2-3h6l2 3h3v12H4zM12 17a4 4 0 1 0 0-8 4 4 0 0 0 0 8z" /></svg>
-        {photoUrl ? 'Andere foto' : 'Kies een foto'}
-      </button>
-    </div>
-  </figure>
-  <input bind:this={photoInput} type="file" accept="image/*" hidden onchange={onPhoto} />
+  </div>
+  {/each}
 </div>
 
 <p class="credits">
@@ -135,14 +113,16 @@
 
 <style>
   .defs { position: absolute; width: 0; height: 0; }
-  /* At most two images side by side, on every screen size. */
-  .board { columns: 2; column-gap: 12px; }
+  /* Straight rows of one or two images; in a row of two both get the same height. */
+  .board { display: flex; flex-direction: column; gap: 14px; }
+  .row { display: flex; gap: 12px; }
   @media (min-width: 640px) {
-    .board { column-gap: 16px; }
+    .board { gap: 18px; }
+    .row { gap: 16px; }
   }
-  .tile { break-inside: avoid; margin: 0 0 14px; }
-  .tile:nth-child(3n + 1) .photo { transform: rotate(-0.6deg); }
-  .tile:nth-child(3n + 2) .photo { transform: rotate(0.5deg); }
+  .tile { flex: 1 1 0; min-width: 0; margin: 0; }
+  .row:nth-child(odd) .photo { transform: rotate(-0.35deg); }
+  .row:nth-child(even) .tile:last-child .photo { transform: rotate(0.5deg); }
   .photo {
     position: relative; overflow: hidden; border-radius: 14px; background: var(--line);
     box-shadow: 3px 3px 0 var(--line);
@@ -158,13 +138,6 @@
   .frame.paper p { mix-blend-mode: multiply; filter: url(#mb-ink); opacity: 0.92; }
   .frame:not(.paper):not(.glow) p { mix-blend-mode: multiply; opacity: 0.9; }
   .frame.glow p { text-shadow: 0 1px 12px rgba(0, 0, 0, 0.35); }
-  .own.empty { background: transparent; box-shadow: inset 0 0 0 2px var(--line-strong); display: grid; place-items: center; }
-  .pick {
-    position: absolute; left: 50%; bottom: 12px; transform: translateX(-50%); max-width: calc(100% - 20px); box-sizing: border-box;
-    display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding: 6px 12px; font-size: 0.85rem; text-align: left;
-  }
-  .own.empty .pick { position: static; transform: none; }
-  .pick svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
   .credits { margin: 4px 0 0; font-size: 0.75rem; color: var(--muted); line-height: 1.4; }
   .credits a { color: inherit; }
 </style>

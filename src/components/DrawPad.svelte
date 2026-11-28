@@ -178,18 +178,23 @@
 </section>
 
 <style>
+  /* The pad fills the screen between header and nav; the canvas takes all space that is left, as a square. */
   .pad {
-    padding: 8px 16px 16px; max-width: 640px; margin: 0 auto; display: flex; flex-direction: column; gap: 14px;
-    box-sizing: border-box; min-height: calc(100dvh - 62px - 84px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+    --chrome: calc(62px + 84px + env(safe-area-inset-top) + env(safe-area-inset-bottom));
+    padding: 8px 16px 16px; max-width: 920px; margin: 0 auto; box-sizing: border-box;
+    height: max(480px, calc(100dvh - var(--chrome)));
+    display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(220px, 1fr) auto auto; gap: 14px;
+    grid-template-areas: 'top' 'canvas' 'tools' 'next';
   }
   .top { display: flex; align-items: center; justify-content: space-between; }
   .nav { background-color: var(--mint); }
   .title { text-align: center; display: flex; flex-direction: column; }
   .title strong { font-family: var(--font-display); font-weight: 500; font-size: 2.3rem; line-height: 1; }
   .title small { color: var(--muted); }
-  .canvas-wrap { width: 100%; max-width: min(100%, calc(100dvh - 380px)); min-width: 260px; margin: 0 auto; }
+  .top { grid-area: top; }
+  .canvas-wrap { grid-area: canvas; container-type: size; display: grid; place-items: center; min-height: 0; }
   .canvas {
-    display: block; width: 100%; aspect-ratio: 1; border-radius: 28px; touch-action: none; user-select: none; -webkit-user-select: none;
+    display: block; width: min(100cqw, 100cqh); height: auto; aspect-ratio: 1; border-radius: 28px; touch-action: none; user-select: none; -webkit-user-select: none;
     cursor: crosshair; background-color: var(--paper);
     background-image: radial-gradient(var(--dots) 1.3px, transparent 1.5px); background-size: 5.2% 5.2%; background-position: center;
     box-shadow: 5px 5px 0 var(--pink);
@@ -204,7 +209,7 @@
   .pen-preview { pointer-events: none; }
   .pen-preview .dot { fill: var(--coral); opacity: 0.85; }
   .pen-preview .ring { fill: none; stroke: var(--ink); stroke-width: 3; stroke-dasharray: 10 10; }
-  .tools { display: flex; align-items: center; gap: 8px; }
+  .tools { grid-area: tools; display: flex; align-items: center; gap: 8px; }
   .size { flex: 1; display: flex; align-items: center; gap: 8px; margin-left: 6px; min-width: 0; }
   .track { position: relative; flex: 1; min-width: 0; display: flex; }
   .track input { flex: 1; min-width: 0; height: 40px; }
@@ -219,7 +224,21 @@
   .dot.small { width: 6px; height: 6px; }
   .dot.big { width: 16px; height: 16px; }
   .next {
-    margin-top: auto; min-height: 60px; width: 100%; font-size: 1.15rem; display: flex; align-items: center; justify-content: center; gap: 8px;
+    grid-area: next; min-height: 60px; width: 100%; font-size: 1.15rem; display: flex; align-items: center; justify-content: center; gap: 8px;
+  }
+  /* Tablet in landscape: canvas big on the left, controls in a column on the right. */
+  @media (orientation: landscape) and (min-width: 900px) {
+    .pad {
+      max-width: 1180px; padding: 8px 24px 20px; gap: 16px 28px;
+      grid-template-columns: auto 300px; grid-template-rows: auto auto 1fr; justify-content: center;
+      grid-template-areas: 'canvas top' 'canvas tools' 'canvas next';
+    }
+    /* Square: as tall as the pad allows, as wide as the screen next to the controls allows. */
+    .canvas-wrap { width: min(calc(100vw - 300px - 76px), calc(100dvh - var(--chrome) - 28px)); }
+    .top { padding-top: 12px; }
+    .tools { flex-wrap: wrap; justify-content: space-between; }
+    .size { flex: 1 0 100%; margin: 4px 0 0; }
+    .next { align-self: end; }
   }
   .next svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
 </style>
