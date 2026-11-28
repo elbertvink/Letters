@@ -106,7 +106,6 @@
           <p use:fit={[t.full ? words : short, fontFamily]}>{t.full ? words : short}</p>
         </div>
       </div>
-      <figcaption>{t.label}</figcaption>
     </figure>
   {/each}
 
@@ -123,7 +122,6 @@
         {photoUrl ? 'Andere foto' : 'Kies een foto'}
       </button>
     </div>
-    <figcaption>Eigen foto</figcaption>
   </figure>
   <input bind:this={photoInput} type="file" accept="image/*" hidden onchange={onPhoto} />
 </div>
@@ -159,7 +157,6 @@
   .frame.paper p { mix-blend-mode: multiply; filter: url(#mb-ink); opacity: 0.92; }
   .frame:not(.paper):not(.glow) p { mix-blend-mode: multiply; opacity: 0.9; }
   .frame.glow p { text-shadow: 0 1px 12px rgba(0, 0, 0, 0.35); }
-  figcaption { font-size: 0.78rem; color: var(--muted); margin: 6px 4px 0; }
   .own.empty { background: transparent; box-shadow: inset 0 0 0 2px var(--line-strong); display: grid; place-items: center; }
   .pick {
     position: absolute; left: 50%; bottom: 12px; transform: translateX(-50%); max-width: calc(100% - 20px); box-sizing: border-box;
