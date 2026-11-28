@@ -276,6 +276,8 @@
   .guide-btn:not([aria-pressed='true']) { opacity: 0.6; }
   .confirm { border: 0; color: var(--ink); max-width: min(360px, calc(100vw - 48px)); box-sizing: border-box; padding: 0; }
   .confirm form { padding: 22px; }
+  /* Safari before 15.4 doesn't know <dialog> and would show it inline: keep it hidden until opened. */
+  .confirm:not([open]) { display: none; }
   .confirm::backdrop { background: rgba(30, 36, 48, 0.45); }
   .confirm h2 { margin: 0 0 8px; font-size: 1.4rem; }
   .confirm p { margin: 0 0 20px; color: var(--muted); line-height: 1.45; }
@@ -285,7 +287,7 @@
     display: block; width: 100%; height: auto; aspect-ratio: 1; border-radius: 28px; touch-action: none; user-select: none; -webkit-user-select: none;
     cursor: crosshair; background-color: var(--paper);
     background-image: radial-gradient(var(--dots) 1.3px, transparent 1.5px); background-size: 5.2% 5.2%; background-position: center;
-    box-shadow: 5px 5px 0 var(--pink);
+    box-shadow: inset 0 0 0 1.5px var(--line-strong), 5px 5px 0 var(--pink);
   }
   .guides line { stroke-width: 3; }
   .guides .base { stroke: var(--coral); }
