@@ -150,7 +150,7 @@
   }
   .download svg { width: 22px; height: 22px; margin-right: 8px; flex: none; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
   .download span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .includes { flex: 1 0 100%; margin-bottom: 0; text-align: right; font-size: 0.85rem; color: var(--muted); line-height: 1.45; }
+  .includes { flex: 1 0 calc(100% - 14px); max-width: calc(100% - 14px); margin-bottom: 0; text-align: right; font-size: 0.85rem; color: var(--muted); line-height: 1.45; }
   .weights .tabs button { flex: 1 1 0; font-size: 1.05rem; }
   .weights .w-Light { font-weight: 300; }
   .weights .w-Bold { font-weight: 800; }
