@@ -91,7 +91,7 @@
         <text x="12" y={BASELINE - X_HEIGHT - 10}>x-hoogte</text>
         <text x="12" y={BASELINE - 10}>basislijn</text>
       </g>
-      {#if showGuide && !strokes.length && !current}
+      {#if showGuide}
         <text class="ghost" x="500" y={BASELINE} text-anchor="middle">{char}</text>
       {/if}
       <g class="ink">
