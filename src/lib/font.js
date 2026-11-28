@@ -1,0 +1,137 @@
+// Turns drawn strokes into a real font file (OTF via opentype.js, TTF via fonteditor-core).
+import opentype from 'opentype.js';
+import { getStroke } from 'perfect-freehand';
+
+// Drawing box is 1000 x 1000 units, same as the font's unitsPerEm.
+export const EM = 1000;
+export const BASELINE = 750; // canvas y of the baseline
+export const X_HEIGHT = 450; // height of lowercase x above baseline (font units)
+export const CAP_HEIGHT = 650; // height of capitals above baseline (font units)
+export const ASCENDER = BASELINE; // font units above baseline
+export const DESCENDER = BASELINE - EM; // negative: font units below baseline
+const SIDE_BEARING = 40;
+const SPACE_WIDTH = 280;
+
+export function strokeOptions(stroke) {
+  return {
+    size: stroke.size,
+    thinning: 0.6,
+    smoothing: 0.5,
+    streamline: 0.4,
+    simulatePressure: !stroke.pen,
+    last: true,
+  };
+}
+
+/** Outline polygon (canvas coordinates) for one stroke. */
+export function strokeOutline(stroke) {
+  return getStroke(stroke.points, strokeOptions(stroke));
+}
+
+/** SVG path data for an outline polygon, smoothed with quadratic curves. */
+export function outlineToSvg(pts) {
+  if (pts.length < 3) return '';
+  const n = pts.length;
+  let d = `M${pts[0][0].toFixed(1)},${pts[0][1].toFixed(1)}Q`;
+  for (let i = 0; i < n; i++) {
+    const [x0, y0] = pts[i];
+    const [x1, y1] = pts[(i + 1) % n];
+    d += `${x0.toFixed(1)},${y0.toFixed(1)} ${((x0 + x1) / 2).toFixed(1)},${((y0 + y1) / 2).toFixed(1)} `;
+  }
+  return d + 'Z';
+}
+
+function signedArea(pts) {
+  let a = 0;
+  for (let i = 0; i < pts.length; i++) {
+    const [x0, y0] = pts[i];
+    const [x1, y1] = pts[(i + 1) % pts.length];
+    a += x0 * y1 - x1 * y0;
+  }
+  return a / 2;
+}
+
+/** Builds an opentype.js glyph from the strokes of one character. */
+function buildGlyph(char, strokes) {
+  const outlines = strokes.map(strokeOutline).filter((o) => o.length >= 3);
+  if (!outlines.length) return null;
+
+  let minX = Infinity;
+  let maxX = -Infinity;
+  for (const o of outlines) for (const [x] of o) { minX = Math.min(minX, x); maxX = Math.max(maxX, x); }
+  const shift = SIDE_BEARING - minX;
+
+  const path = new opentype.Path();
+  for (let o of outlines) {
+    // Font coordinates: y goes up from the baseline.
+    o = o.map(([x, y]) => [Math.round((x + shift) * 10) / 10, Math.round((BASELINE - y) * 10) / 10]);
+    // Give every contour the same direction so overlapping strokes never cancel out.
+    if (signedArea(o) < 0) o.reverse();
+    const n = o.length;
+    path.moveTo(o[0][0], o[0][1]);
+    for (let i = 0; i < n; i++) {
+      const [x0, y0] = o[i];
+      const [x1, y1] = o[(i + 1) % n];
+      path.quadraticCurveTo(x0, y0, (x0 + x1) / 2, (y0 + y1) / 2);
+    }
+    path.close();
+  }
+
+  return new opentype.Glyph({
+    name: glyphName(char),
+    unicode: char.codePointAt(0),
+    advanceWidth: Math.round(maxX - minX + SIDE_BEARING * 2),
+    path,
+  });
+}
+
+function glyphName(char) {
+  const cp = char.codePointAt(0);
+  if (/[A-Za-z0-9]/.test(char)) return char === char.toUpperCase() && /[a-z]/i.test(char) ? char : char;
+  return 'uni' + cp.toString(16).toUpperCase().padStart(4, '0');
+}
+
+/**
+ * @param {string} familyName
+ * @param {Record<string, {strokes: any[]}>} glyphs  keyed by character
+ * @returns {opentype.Font}
+ */
+export function buildFont(familyName, glyphs) {
+  const list = [
+    new opentype.Glyph({ name: '.notdef', advanceWidth: 500, path: new opentype.Path() }),
+    new opentype.Glyph({ name: 'space', unicode: 32, advanceWidth: SPACE_WIDTH, path: new opentype.Path() }),
+  ];
+  for (const [char, g] of Object.entries(glyphs)) {
+    if (char === ' ') continue;
+    const glyph = buildGlyph(char, g.strokes || []);
+    if (glyph) list.push(glyph);
+  }
+  return new opentype.Font({
+    familyName: familyName || 'Mijn Handschrift',
+    styleName: 'Regular',
+    unitsPerEm: EM,
+    ascender: ASCENDER,
+    descender: DESCENDER,
+    designer: 'Made with Letters',
+    license: 'This font was made by its owner with Letters. The owner holds all rights.',
+    glyphs: list,
+  });
+}
+
+/** OTF (CFF outlines) as ArrayBuffer. */
+export function toOtf(font) {
+  return font.toArrayBuffer();
+}
+
+/** TTF (TrueType outlines) as ArrayBuffer, converted from the OTF. */
+export async function toTtf(font) {
+  const { Font } = await import('fonteditor-core');
+  const otf = toOtf(font);
+  const f = Font.create(otf, { type: 'otf' });
+  const out = f.write({ type: 'ttf', toBuffer: false });
+  return out instanceof ArrayBuffer ? out : out.buffer.slice(out.byteOffset, out.byteOffset + out.byteLength);
+}
+
+export function fileBaseName(familyName) {
+  return (familyName || 'mijn-handschrift').trim().replace(/[^\w-]+/g, '-').replace(/^-+|-+$/g, '') || 'lettertype';
+}
