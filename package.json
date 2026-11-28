@@ -1,0 +1,33 @@
+{
+  "name": "letters",
+  "version": "0.1.0",
+  "description": "Make a font from your own handwriting, right in the browser. Draw on phone or tablet, export OTF/TTF.",
+  "scripts": {
+    "dev": "vite --host",
+    "build": "vite build",
+    "preview": "vite preview --host",
+    "test": "node --test tests/*.test.js"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/elbertvink/letters.git"
+  },
+  "license": "AGPL-3.0-or-later",
+  "bugs": {
+    "url": "https://github.com/elbertvink/letters/issues"
+  },
+  "homepage": "https://github.com/elbertvink/letters#readme",
+  "devDependencies": {
+    "@sveltejs/vite-plugin-svelte": "^7.3.2",
+    "svelte": "^5.59.2",
+    "vite": "^8.4.0",
+    "vite-plugin-pwa": "^2.0.0"
+  },
+  "dependencies": {
+    "fonteditor-core": "^2.6.3",
+    "opentype.js": "^2.0.0",
+    "perfect-freehand": "^1.2.3"
+  },
+  "private": true,
+  "type": "module"
+}
