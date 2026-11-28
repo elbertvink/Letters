@@ -103,7 +103,19 @@
 
   // Svelte makes touch listeners passive; drawing must be able to stop the page from scrolling.
   $effect(() => {
-    if (hasPointer || !svg) return;
+    if (!svg) return;
+    // With pointer events, touch-action: none should be enough, but some phone browsers still scroll the
+    // page while you draw. Holding the touch here keeps the page still; pointer events keep firing.
+    if (hasPointer) {
+      const hold = (e) => { if (e.cancelable) e.preventDefault(); };
+      const opts = { passive: false };
+      svg.addEventListener('touchstart', hold, opts);
+      svg.addEventListener('touchmove', hold, opts);
+      return () => {
+        svg.removeEventListener('touchstart', hold, opts);
+        svg.removeEventListener('touchmove', hold, opts);
+      };
+    }
     const opts = { passive: false };
     svg.addEventListener('touchstart', touchDown, opts);
     svg.addEventListener('touchmove', touchMove, opts);
@@ -334,7 +346,9 @@
       grid-template-areas: 'canvas top' 'canvas tools' 'canvas next';
     }
     /* Square: as tall as the pad allows, as wide as the screen next to the controls allows. */
-    .canvas-wrap { width: min(calc(100vw - 300px - 76px), calc(100dvh - var(--chrome) - 28px)); }
+    /* vh first: older Safari (iOS 12) has no dvh and would otherwise drop the width altogether. */
+    .canvas-wrap { width: min(calc(100vw - 300px - 76px), calc(100vh - var(--chrome) - 28px)); width: min(calc(100vw - 300px - 76px), calc(100dvh - var(--chrome) - 28px)); }
+    .sheet { max-width: none; }
     .top { padding-top: 12px; }
     .tools { flex-wrap: wrap; gap: 12px; }
     .size { flex: 1 0 100%; margin: 4px 0 0; }
@@ -349,7 +363,8 @@
       grid-template-columns: auto minmax(200px, 260px); grid-template-rows: auto auto 1fr; justify-content: center;
       grid-template-areas: 'canvas top' 'canvas tools' 'canvas next';
     }
-    .canvas-wrap { width: min(calc(100vw - 260px - 80px), calc(100dvh - var(--chrome) - 14px)); min-height: 0; }
+    .canvas-wrap { width: min(calc(100vw - 260px - 80px), calc(100vh - var(--chrome) - 14px)); width: min(calc(100vw - 260px - 80px), calc(100dvh - var(--chrome) - 14px)); min-height: 0; }
+    .sheet { max-width: none; min-width: 0; }
     .title strong { font-size: 1.7rem; }
     .top .icon-btn { width: 40px; height: 40px; }
     .tools { flex-wrap: wrap; gap: 8px; }
