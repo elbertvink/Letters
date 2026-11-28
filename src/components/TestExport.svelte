@@ -97,7 +97,7 @@
     </label>
     <button class="primary download" onclick={exportFamily} disabled={!done || busy}>
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14" /></svg>
-      <span>{busy === 'zip' ? t('busy') : t('downloadFont', { name: project.name || '' })}</span>
+      <span>{busy === 'zip' ? t('busy') : t('downloadFont')}</span>
     </button>
     <p class="includes">{t('includes')}</p>
   </div></div>
