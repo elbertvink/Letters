@@ -185,7 +185,7 @@
   .top { display: flex; align-items: center; justify-content: space-between; }
   .nav { background-color: var(--mint); }
   .title { text-align: center; display: flex; flex-direction: column; }
-  .title strong { font-family: var(--font-display); font-weight: 800; font-size: 2.3rem; line-height: 1; }
+  .title strong { font-family: var(--font-display); font-weight: 500; font-size: 2.3rem; line-height: 1; }
   .title small { color: var(--muted); }
   .canvas-wrap { width: 100%; max-width: min(100%, calc(100dvh - 380px)); min-width: 260px; margin: 0 auto; }
   .canvas {

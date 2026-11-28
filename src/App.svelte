@@ -90,9 +90,9 @@
   .logo {
     width: 38px; height: 38px; display: grid; place-items: center; flex: none;
     border-radius: 52% 48% 46% 54% / 46% 54% 46% 54%; background-color: var(--coral); background-image: var(--grain-soft);
-    box-shadow: 3px 2px 0 var(--cobalt); color: #fff8ee; font-family: var(--font-display); font-weight: 800; font-size: 1rem;
+    box-shadow: 3px 2px 0 var(--cobalt); color: #fff8ee; font-family: var(--font-display); font-weight: 600; font-size: 1rem;
   }
-  .brand { font-family: var(--font-display); font-weight: 800; font-size: 1.35rem; margin-right: 4px; }
+  .brand { font-family: var(--font-display); font-weight: 500; font-size: 1.4rem; letter-spacing: -0.01em; margin-right: 4px; }
   .source { margin-left: auto; color: var(--cobalt); font-size: 0.9rem; }
   main { padding-bottom: calc(84px + env(safe-area-inset-bottom)); }
   nav { position: fixed; bottom: 0; left: 0; right: 0; z-index: 5; color: var(--nav-bg); }
