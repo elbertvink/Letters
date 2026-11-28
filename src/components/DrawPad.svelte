@@ -1,7 +1,7 @@
 <script>
   import { ALL_CHARS } from '../lib/charsets.js';
   import { BASELINE, X_HEIGHT, CAP_HEIGHT, EM, glyphSvg } from '../lib/font.js';
-  import { project, strokesOf, addStroke, undoStroke, clearGlyph, save } from '../lib/project.svelte.js';
+  import { project, strokesOf, addStroke, undoStroke, clearGlyph, save, penStyle } from '../lib/project.svelte.js';
   import GlyphShape from './GlyphShape.svelte';
   import { t } from '../lib/i18n.svelte.js';
 
@@ -35,7 +35,14 @@
 
   const index = $derived(ALL_CHARS.indexOf(char));
   const strokes = $derived(project.glyphs[char]?.strokes ?? []);
-  const livePath = $derived(current ? glyphSvg([current]) : '');
+  const livePath = $derived(current ? glyphSvg([current], penStyle()) : '');
+  const taper = $derived(project.taper !== false);
+  const straightPct = $derived(Math.round((Number(project.straighten) || 0) * 100));
+
+  function toggleTaper() {
+    project.taper = !taper;
+    save();
+  }
 
   function toPoint(e) {
     const r = svg.getBoundingClientRect();
@@ -243,6 +250,29 @@
     </div>
   </div>
 
+  <!-- Pen options for all letters: thin-to-thick by speed, and pulling lines straight. -->
+  <div class="opts">
+    <button class="chip" onclick={toggleTaper} aria-pressed={taper} title={t('taperHint')}>
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        {#if taper}<path d="M3 17c4 0 5-10 9-10s5 10 9 10" stroke-width="1.2" /><path d="M7 13.5c2-3 3.4-6.5 5-6.5s3 3.5 5 6.5" stroke-width="3.2" />
+        {:else}<path d="M3 17c4 0 5-10 9-10s5 10 9 10" stroke-width="2.4" />{/if}
+      </svg>
+      <span>{t('taper')}</span>
+      <span class="state">{taper ? t('on') : t('off')}</span>
+    </button>
+    <label class="straight">
+      <span class="lbl">{t('straighten')}</span>
+      <input
+        type="range" min="0" max="1" step="0.05"
+        bind:value={project.straighten}
+        onchange={save}
+        style:--fill="{straightPct}%"
+        aria-valuetext={straightPct ? `${straightPct}%` : t('off')}
+      />
+      <span class="pct">{straightPct ? `${straightPct}%` : t('off')}</span>
+    </label>
+  </div>
+
   <dialog bind:this={confirmDlg} class="confirm card" aria-labelledby="confirm-title" onclick={(e) => e.target === confirmDlg && confirmDlg.close()}>
     <form method="dialog">
       <h2 id="confirm-title">{t('clearTitle', { char })}</h2>
@@ -267,8 +297,8 @@
     padding: 8px 16px 16px; max-width: 920px; margin: 0 auto; box-sizing: border-box;
     height: max(480px, calc(100vh - var(--chrome)));
     height: max(480px, calc(100dvh - var(--chrome)));
-    display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(220px, 1fr) auto auto; gap: 14px;
-    grid-template-areas: 'top' 'canvas' 'tools' 'next';
+    display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(220px, 1fr) auto auto auto; gap: 14px;
+    grid-template-areas: 'top' 'canvas' 'tools' 'opts' 'next';
   }
   .top { display: flex; align-items: center; justify-content: space-between; }
   .nav { background-color: var(--mint); }
@@ -342,8 +372,8 @@
   @media (orientation: landscape) and (min-width: 900px) {
     .pad {
       max-width: 1180px; padding: 8px 24px 20px; gap: 16px 28px;
-      grid-template-columns: auto 300px; grid-template-rows: auto auto 1fr; justify-content: center;
-      grid-template-areas: 'canvas top' 'canvas tools' 'canvas next';
+      grid-template-columns: auto 300px; grid-template-rows: auto auto auto 1fr; justify-content: center;
+      grid-template-areas: 'canvas top' 'canvas tools' 'canvas opts' 'canvas next';
     }
     /* Square: as tall as the pad allows, as wide as the screen next to the controls allows. */
     /* vh first: older Safari (iOS 12) has no dvh and would otherwise drop the width altogether. */
@@ -360,8 +390,8 @@
       --chrome: calc(56px + 50px + env(safe-area-inset-top) + env(safe-area-inset-bottom));
       height: calc(100vh - var(--chrome)); height: calc(100dvh - var(--chrome));
       max-width: none; padding: 4px max(16px, env(safe-area-inset-right)) 10px max(16px, env(safe-area-inset-left)); gap: 10px 20px;
-      grid-template-columns: auto minmax(200px, 260px); grid-template-rows: auto auto 1fr; justify-content: center;
-      grid-template-areas: 'canvas top' 'canvas tools' 'canvas next';
+      grid-template-columns: auto minmax(200px, 260px); grid-template-rows: auto auto auto 1fr; justify-content: center;
+      grid-template-areas: 'canvas top' 'canvas tools' 'canvas opts' 'canvas next';
     }
     .canvas-wrap { width: min(calc(100vw - 260px - 80px), calc(100vh - var(--chrome) - 14px)); width: min(calc(100vw - 260px - 80px), calc(100dvh - var(--chrome) - 14px)); min-height: 0; }
     .sheet { max-width: none; min-width: 0; }
@@ -370,7 +400,24 @@
     .tools { flex-wrap: wrap; gap: 8px; }
     .tools .icon-btn { width: 40px; height: 40px; }
     .size { flex: 1 0 100%; margin: 0; }
+    .chip { min-height: 34px; font-size: 0.8rem; }
+    .straight input { height: 28px; }
     .next { align-self: end; min-height: 48px; font-size: 1rem; }
   }
+  /* Pen options: a quiet on/off chip and a small slider, margins instead of gap for iOS 12. */
+  .opts { grid-area: opts; display: flex; flex-wrap: wrap; align-items: center; margin: -4px 0 0 -10px; }
+  .opts > * { margin: 4px 0 0 10px; }
+  .chip {
+    display: inline-flex; align-items: center; min-height: 40px; padding: 0 14px 0 10px; border-radius: 999px; font-size: 0.85rem; font-weight: 600;
+    background: transparent; background-image: none; box-shadow: inset 0 0 0 1.5px var(--line-strong); color: var(--muted);
+  }
+  .chip > * + * { margin-left: 6px; }
+  .chip svg { width: 22px; height: 22px; flex: none; fill: none; stroke: currentColor; stroke-linecap: round; }
+  .chip .state { font-weight: 500; opacity: 0.75; }
+  .chip[aria-pressed='true'] { color: var(--cobalt); box-shadow: inset 0 0 0 1.5px var(--cobalt); }
+  .straight { flex: 1 1 180px; display: flex; align-items: center; min-width: 0; font-size: 0.85rem; font-weight: 600; color: var(--muted); }
+  .straight > * + * { margin-left: 8px; }
+  .straight input { flex: 1; min-width: 60px; }
+  .straight .pct { flex: none; width: 3.2em; text-align: right; font-variant-numeric: tabular-nums; font-weight: 500; }
   .next svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
 </style>

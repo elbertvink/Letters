@@ -22,7 +22,8 @@ export const randomName = () => {
 const OLD_DEFAULT_NAME = 'Mijn Handschrift';
 
 function empty() {
-  return { version: 1, name: randomName(), size: 60, glyphs: {} };
+  // taper: thin-to-thick by speed; straighten: 0-1; light/bold: pen size factor of those variants.
+  return { version: 1, name: randomName(), size: 60, taper: true, straighten: 0, light: 0.6, bold: 1.5, glyphs: {} };
 }
 
 function load() {
@@ -51,6 +52,11 @@ export function save() {
       /* storage full or blocked: keep working in memory */
     }
   }, 300);
+}
+
+/** How strokes become ink, for every letter at once (see DEFAULT_STYLE in font.js). */
+export function penStyle(weight = 1) {
+  return { taper: project.taper !== false, straighten: Number(project.straighten) || 0, weight };
 }
 
 export function strokesOf(char) {
