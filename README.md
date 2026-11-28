@@ -4,6 +4,8 @@
 
 *Make a font from your own handwriting, right in the browser. Draw on phone or tablet, preview live, export TTF/OTF.*
 
+**Demo:** [elbertvink.github.io/Letters](https://elbertvink.github.io/Letters/)
+
 - Werkt volledig in de browser: geen account, geen server, je tekeningen blijven op je eigen apparaat.
 - Mobiel en tablet eerst, met drukgevoeligheid voor Apple Pencil en andere pennen, en palm rejection.
 - Installeerbaar als app (PWA) en offline te gebruiken.
