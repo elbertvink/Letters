@@ -19,7 +19,7 @@
     gloed: { w: 1000, h: 800, frame: [12, 16, 88, 84], ink: '#5a2414',
       bg: 'radial-gradient(120% 90% at 20% 15%, #fff1d6 0%, #ffd2a6 35%, #f6a98f 65%, #e98a8f 100%)' },
   };
-  // Straight rows: one wide image, then two side by side, and so on. The type scale closes the board.
+  // Straight rows: one wide image, then two side by side, and so on. The type scale opens the board.
   const ROWS = [['bureau'], ['golven', 'kaartje'], ['meer'], ['zonsondergang', 'ruitjes'], ['bos', 'gloed']]
     .map((ids) => ids.map((id) => ({ id, ...T[id] })));
   const BASE = import.meta.env.BASE_URL;
@@ -88,6 +88,16 @@
 </svg>
 
 <div class="board" style:--mb-font={fontFamily}>
+  <figure class="tile scale" aria-label={t('typeScale')}>
+    <figcaption>{t('typeScale')}</figcaption>
+    {#each SCALE as step (step.pt)}
+      <div class="step">
+        <span class="pt">{step.pt}</span>
+        <span class="sample" style:--pt={step.pt}>{step.text()}</span>
+      </div>
+    {/each}
+  </figure>
+
   {#each ROWS as row}
   <div class="row">
   {#each row as tile (tile.id)}
@@ -121,15 +131,6 @@
   </div>
   {/each}
 
-  <figure class="tile scale" aria-label={t('typeScale')}>
-    <figcaption>{t('typeScale')}</figcaption>
-    {#each SCALE as step (step.pt)}
-      <div class="step">
-        <span class="pt">{step.pt}</span>
-        <span class="sample" style:--pt={step.pt}>{step.text()}</span>
-      </div>
-    {/each}
-  </figure>
 </div>
 
 <p class="credits">
@@ -174,10 +175,10 @@
   /* Type scale tile: warm paper, one line per size, cut off softly at the right edge. */
   .scale {
     flex: none; container-type: inline-size; background-color: #f7efe1; background-image: var(--grain-soft); color: #1e2430;
-    border-radius: 14px; padding: 18px 0 14px 20px; box-shadow: 3px 3px 0 var(--line); overflow: hidden;
+    border-radius: 14px; padding: 20px 0 10px 20px; box-shadow: 3px 3px 0 var(--line); overflow: hidden;
   }
-  .scale figcaption { font: 600 0.72rem var(--font-ui); letter-spacing: 0.08em; text-transform: uppercase; color: #8a7f6c; margin: 0 0 6px; }
-  .step { display: flex; align-items: baseline; border-top: 1px solid rgba(30, 36, 48, 0.12); padding: 6px 0; }
+  .scale figcaption { font: 600 0.72rem var(--font-ui); letter-spacing: 0.08em; text-transform: uppercase; color: #8a7f6c; margin: 0 0 4px; }
+  .step { display: flex; align-items: baseline; border-top: 1px solid rgba(30, 36, 48, 0.12); padding: 14px 0 12px; }
   .step:first-of-type { border-top: 0; }
   .pt { flex: none; width: 34px; font: 500 0.7rem var(--font-ui); color: #8a7f6c; font-variant-numeric: tabular-nums; }
   .sample {
