@@ -86,7 +86,7 @@
 <section class="test">
   <label class="name">
     Naam van je lettertype
-    <input bind:value={project.name} oninput={save} onchange={refreshPreview} maxlength="40" />
+    <input class="field" bind:value={project.name} oninput={save} onchange={refreshPreview} maxlength="40" />
   </label>
 
   <div class="card">
@@ -142,18 +142,18 @@
 </section>
 
 <style>
-  .test { padding: 16px 16px 24px; max-width: 720px; margin: 0 auto; display: flex; flex-direction: column; gap: 16px; }
-  .name { display: flex; flex-direction: column; gap: 6px; font-weight: 600; }
-  .name input { font: inherit; font-weight: 400; padding: 12px; border-radius: 12px; border: 1px solid var(--line-strong); background: var(--surface); color: var(--ink); }
-  .card { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 16px; }
+  .test { padding: 12px 16px 28px; max-width: 720px; margin: 0 auto; display: flex; flex-direction: column; gap: 22px; }
+  .name { display: flex; flex-direction: column; gap: 8px; font-weight: 600; }
+  .name .field { font-weight: 400; }
   .card-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
-  h2 { font-size: 1.05rem; margin: 0 0 8px; }
+  .card-head button { min-height: 40px; padding: 0 16px; font-size: 0.92rem; }
+  h2 { font-size: 1.3rem; margin: 0 0 8px; }
   textarea {
-    width: 100%; box-sizing: border-box; font-size: 2.2rem; line-height: 1.3; padding: 12px; border-radius: 12px;
-    border: 1px solid var(--line); background: var(--paper); color: var(--ink); resize: vertical;
+    width: 100%; box-sizing: border-box; font-size: 2.2rem; line-height: 1.3; padding: 12px 14px; border-radius: 16px; margin-top: 8px;
+    border: 0; box-shadow: inset 0 0 0 2px var(--line); background: var(--paper); color: var(--ink); resize: vertical;
   }
-  .hint { color: var(--muted); margin: 8px 0 12px; font-size: 0.92rem; }
-  .row { display: flex; flex-wrap: wrap; gap: 8px; }
-  .row button { min-height: 48px; padding: 0 18px; border-radius: 12px; flex: 1 1 auto; }
-  .message { color: var(--accent); margin: 0; }
+  .hint { color: var(--muted); margin: 8px 0 14px; font-size: 0.95rem; line-height: 1.4; }
+  .row { display: flex; flex-wrap: wrap; gap: 12px; }
+  .row button { min-height: 50px; padding: 0 20px; flex: 1 1 auto; }
+  .message { color: var(--danger); font-weight: 600; margin: 0; }
 </style>
