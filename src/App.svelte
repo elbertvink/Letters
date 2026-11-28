@@ -114,4 +114,15 @@
   nav button:active { transform: none; }
   nav button svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
   nav button:focus-visible { outline-color: var(--mustard); outline-offset: -4px; }
+  /* Phone in landscape: every pixel of height counts. Header scrolls away, tab bar is a slim strip,
+     and content keeps clear of the notch on the sides. */
+  @media (orientation: landscape) and (max-height: 500px) {
+    header {
+      position: static; padding: calc(6px + env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) 4px max(16px, env(safe-area-inset-left));
+    }
+    main { padding-bottom: calc(50px + env(safe-area-inset-bottom)); padding-left: env(safe-area-inset-left); padding-right: env(safe-area-inset-right); }
+    .edge { display: none; }
+    nav button { min-height: 50px; flex-direction: row; gap: 8px; }
+    nav button.active::after { bottom: 4px; }
+  }
 </style>

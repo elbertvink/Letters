@@ -339,5 +339,22 @@
     .size { flex: 1 0 100%; margin: 4px 0 0; }
     .next { align-self: end; }
   }
+  /* Phone in landscape: little height, so canvas left at full height and compact controls on the right. */
+  @media (orientation: landscape) and (max-height: 500px) {
+    .pad {
+      --chrome: calc(56px + 50px + env(safe-area-inset-top) + env(safe-area-inset-bottom));
+      height: calc(100vh - var(--chrome)); height: calc(100dvh - var(--chrome));
+      max-width: none; padding: 4px max(16px, env(safe-area-inset-right)) 10px max(16px, env(safe-area-inset-left)); gap: 10px 20px;
+      grid-template-columns: auto minmax(200px, 260px); grid-template-rows: auto auto 1fr; justify-content: center;
+      grid-template-areas: 'canvas top' 'canvas tools' 'canvas next';
+    }
+    .canvas-wrap { width: min(calc(100vw - 260px - 80px), calc(100dvh - var(--chrome) - 14px)); min-height: 0; }
+    .title strong { font-size: 1.7rem; }
+    .top .icon-btn { width: 40px; height: 40px; }
+    .tools { flex-wrap: wrap; gap: 8px; }
+    .tools .icon-btn { width: 40px; height: 40px; }
+    .size { flex: 1 0 100%; margin: 0; }
+    .next { align-self: end; min-height: 48px; font-size: 1rem; }
+  }
   .next svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
 </style>
