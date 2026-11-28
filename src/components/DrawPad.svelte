@@ -300,6 +300,10 @@
     display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(220px, 1fr) auto auto auto; gap: 14px;
     grid-template-areas: 'top' 'canvas' 'tools' 'opts' 'next';
   }
+  /* Wider screens have a floating tab bar: a little more room below. */
+  @media (min-width: 768px) and (min-height: 501px) {
+    .pad { --chrome: calc(62px + 112px + env(safe-area-inset-top) + env(safe-area-inset-bottom)); }
+  }
   .top { display: flex; align-items: center; justify-content: space-between; }
   .nav { background-color: var(--mint); }
   .title { text-align: center; display: flex; flex-direction: column; }
