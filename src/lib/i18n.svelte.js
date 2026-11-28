@@ -49,6 +49,7 @@ const TEXT = {
     svgFailed: 'De SVG kon niet worden gemaakt: ',
     svgFile: 'tekst',
     typeScale: 'Lettergroottes',
+    yourText: 'Jouw tekst',
     missing: 'Nog {missing} van {total} tekens te tekenen',
     allDrawn: 'Alle {total} tekens getekend',
 
@@ -109,6 +110,7 @@ const TEXT = {
     svgFailed: 'The SVG could not be made: ',
     svgFile: 'text',
     typeScale: 'Type sizes',
+    yourText: 'Your text',
     missing: '{missing} of {total} characters still to draw',
     allDrawn: 'All {total} characters drawn',
 
