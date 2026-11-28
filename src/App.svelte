@@ -3,9 +3,38 @@
   import DrawPad from './components/DrawPad.svelte';
   import TestExport from './components/TestExport.svelte';
   import ProjectMenu from './components/ProjectMenu.svelte';
+  import { ALL_CHARS } from './lib/charsets.js';
 
-  let view = $state('letters');
-  let char = $state('A');
+  // The open tab (and letter) lives in the address, e.g. #tekenen/B, so a refresh keeps your place.
+  const SLUGS = { letters: 'letters', draw: 'tekenen', test: 'testen' };
+
+  function fromHash() {
+    const [slug, rest] = location.hash.slice(1).split('/');
+    const view = Object.keys(SLUGS).find((k) => SLUGS[k] === slug) ?? 'letters';
+    let char = 'A';
+    try {
+      const c = rest ? decodeURIComponent(rest) : '';
+      if (ALL_CHARS.includes(c)) char = c;
+    } catch {
+      /* malformed address: keep the default letter */
+    }
+    return { view, char };
+  }
+
+  const start = fromHash();
+  let view = $state(start.view);
+  let char = $state(start.char);
+
+  $effect(() => {
+    const hash = '#' + SLUGS[view] + (view === 'draw' ? '/' + encodeURIComponent(char) : '');
+    if (location.hash !== hash) history.replaceState(null, '', hash);
+  });
+
+  function onHashChange() {
+    const next = fromHash();
+    view = next.view;
+    char = next.char;
+  }
 
   function pick(c) {
     char = c;
@@ -19,6 +48,8 @@
     { id: 'test', label: 'Testen', icon: 'M12 4v11M7 10l5 5 5-5M5 20h14' },
   ];
 </script>
+
+<svelte:window onhashchange={onHashChange} />
 
 <header>
   <span class="logo" aria-hidden="true">Aa</span>
