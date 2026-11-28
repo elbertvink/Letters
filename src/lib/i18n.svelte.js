@@ -72,11 +72,6 @@ const TEXT = {
     startOverAsk: 'Alle getekende letters wissen en opnieuw beginnen?',
     startedOver: 'Je begint met een leeg project.',
     invalidProject: 'Geen geldig projectbestand',
-
-    credits: 'Foto van het kaartje:',
-    via: 'via Pexels',
-    license: 'Pexels-licentie',
-    otherImages: 'Overige beelden: project Letters.',
   },
   en: {
     home: 'Letters, back to the overview',
@@ -147,11 +142,6 @@ const TEXT = {
     startOverAsk: 'Clear all drawn letters and start over?',
     startedOver: 'You are starting with an empty project.',
     invalidProject: 'Not a valid project file',
-
-    credits: 'Photo of the small card:',
-    via: 'via Pexels',
-    license: 'Pexels license',
-    otherImages: 'Other images: project Letters.',
   },
 };
 
