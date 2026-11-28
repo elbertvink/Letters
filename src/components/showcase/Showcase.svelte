@@ -3,6 +3,7 @@
   // card, paper or open space, and is sized to fit that frame exactly.
 
   import { t } from '../../lib/i18n.svelte.js';
+  import { strokesOf } from '../../lib/project.svelte.js';
 
   let { family = '', text = $bindable(''), missing = 0, total = 0 } = $props();
 
@@ -27,6 +28,17 @@
   // Letters not drawn yet fall back to the app's own calm sans, never to a decorative system script.
   const fontFamily = $derived(family ? `'${family}', 'Work Sans', sans-serif` : `'Work Sans', sans-serif`);
   const words = $derived(text.trim() || t('sampleEmpty'));
+  // The typed text in runs, so letters you haven't drawn yet can be marked behind the text field.
+  const runs = $derived.by(() => {
+    const out = [];
+    for (const ch of Array.from(text)) {
+      const todo = !/\s/.test(ch) && !strokesOf(ch).length;
+      const last = out[out.length - 1];
+      if (last && last.todo === todo) last.s += ch;
+      else out.push({ s: ch, todo });
+    }
+    return out;
+  });
   // The open-sky and pattern tiles get one short line; cards and paper get the whole text.
   const short = $derived((words.match(/^[^.!?\n]+[.!?]?/)?.[0] ?? words).trim());
 
@@ -51,7 +63,8 @@
     return { update: () => requestAnimationFrame(run), destroy: () => window.removeEventListener('resize', run) };
   }
 
-  /** Pick the largest font size at which the text still fits its frame. */
+  /** Pick the largest font size at which the text still fits its frame. Words never break:
+   *  a word wider than the frame makes the text smaller instead. */
   function fit(node, _deps) {
     let raf = 0;
     const frame = node.parentElement;
@@ -105,7 +118,11 @@
       <span>{t('yourText')}</span>
       <span class="missing" class:complete={!missing}>{missing ? t('missing', { missing, total }) : t('allDrawn', { total })}</span>
     </span>
-    <textarea bind:value={text} use:grow={[text, family]} rows="1" placeholder={t('sampleEmpty')} spellcheck="false" aria-label={t('sampleLabel')}></textarea>
+    <span class="typing">
+      <!-- Same text, same metrics, behind the field: only the marks of undrawn letters show. -->
+      <span class="marks" aria-hidden="true">{#each runs as run, i (i)}{#if run.todo}<mark>{run.s}</mark>{:else}{run.s}{/if}{/each}{'\n'}</span>
+      <textarea bind:value={text} use:grow={[text, family]} rows="1" placeholder={t('sampleEmpty')} spellcheck="false" aria-label={t('sampleLabel')}></textarea>
+    </span>
   </label>
 
   <figure class="tile paper-tile scale" aria-label={t('typeScale')}>
@@ -157,11 +174,14 @@
 <style>
   .defs { position: absolute; width: 0; height: 0; }
   /* Straight rows of one or two images; in a row of two both get the same height. */
-  .board { display: flex; flex-direction: column; gap: 14px; }
-  .row { display: flex; gap: 12px; }
+  .board { display: flex; flex-direction: column; }
+  .row { display: flex; }
+  /* Margins, not flex gap: Safari before 14.1 (iOS 12) ignores gap on flexbox. */
+  .board > * + * { margin-top: 14px; }
+  .row > * + * { margin-left: 12px; }
   @media (min-width: 640px) {
-    .board { gap: 18px; }
-    .row { gap: 16px; }
+    .board > * + * { margin-top: 18px; }
+    .row > * + * { margin-left: 16px; }
   }
   .tile { flex: 1 1 0; min-width: 0; margin: 0; }
   .row:nth-child(odd) .photo { transform: rotate(-0.35deg); }
@@ -182,7 +202,7 @@
   .frame { position: absolute; display: flex; align-items: center; justify-content: center; overflow: hidden; }
   .frame p {
     margin: 0; width: 100%; max-height: 100%; font-family: var(--mb-font); color: var(--ink); line-height: 1.2;
-    white-space: pre-wrap; overflow-wrap: break-word; font-size: 16px;
+    white-space: pre-wrap; overflow-wrap: normal; word-break: normal; hyphens: none; font-size: 16px;
   }
   .frame.paper p { mix-blend-mode: multiply; filter: url(#mb-ink); opacity: 0.92; }
   .frame:not(.paper):not(.glow) p { mix-blend-mode: multiply; opacity: 0.9; }
@@ -199,12 +219,21 @@
   .missing { text-transform: none; letter-spacing: 0; font-size: 0.8rem; color: #a8432c; }
   .missing.complete { color: #3f7a50; }
   .write { padding-bottom: 16px; cursor: text; }
-  .write textarea {
-    display: block; width: calc(100% - 20px); box-sizing: border-box; margin: 8px 0 0; padding: 0 0 6px; border: 0; border-radius: 0; resize: none;
-    background: transparent; color: inherit; font-family: var(--mb-font); line-height: 1.2; overflow: hidden;
-    font-size: 30px; font-size: max(24px, 6.5cqw); border-bottom: 2px dashed rgba(30, 36, 48, 0.18);
+  .typing {
+    position: relative; display: block; width: calc(100% - 20px); margin: 8px 0 0; padding-bottom: 6px;
+    border-bottom: 2px dashed rgba(30, 36, 48, 0.18);
   }
-  .write textarea:focus { outline: none; border-bottom-color: #e4553f; }
+  .typing:focus-within { border-bottom-color: #e4553f; }
+  .write textarea, .marks {
+    display: block; width: 100%; box-sizing: border-box; margin: 0; padding: 0; border: 0; border-radius: 0;
+    font-family: var(--mb-font); line-height: 1.2; letter-spacing: normal; font-size: 30px; font-size: max(24px, 6.5cqw);
+    white-space: pre-wrap; overflow-wrap: break-word; word-wrap: break-word;
+  }
+  .write textarea { position: relative; resize: none; background: transparent; color: inherit; overflow: hidden; }
+  .write textarea:focus { outline: none; }
+  /* Undrawn letters: a soft orange wash behind them. */
+  .marks { position: absolute; top: 0; left: 0; color: transparent; pointer-events: none; user-select: none; -webkit-user-select: none; }
+  .marks mark { color: transparent; background: rgba(240, 140, 60, 0.28); border-radius: 3px; }
   .write textarea::placeholder { color: rgba(30, 36, 48, 0.3); }
   .step { display: flex; align-items: baseline; border-top: 1px solid rgba(30, 36, 48, 0.12); padding: 14px 0 12px; }
   .scale .step:first-of-type { border-top: 0; }

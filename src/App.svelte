@@ -94,15 +94,17 @@
 
 <style>
   header {
-    display: flex; align-items: center; gap: 10px; padding: calc(12px + env(safe-area-inset-top)) 16px 8px;
+    display: flex; align-items: center; padding: calc(12px + env(safe-area-inset-top)) 16px 8px;
     background: var(--bg); position: sticky; top: 0; z-index: 5;
   }
-  .home { display: flex; align-items: center; gap: 10px; color: inherit; text-decoration: none; border-radius: 12px; }
+  /* Margins, not flex gap: Safari before 14.1 (iOS 12) ignores gap on flexbox. */
+  header > :global(*) + :global(*), .home > * + * { margin-left: 10px; }
+  .home { display: flex; align-items: center; color: inherit; text-decoration: none; border-radius: 12px; }
   .home:focus-visible { outline: 3px solid var(--cobalt); outline-offset: 4px; }
   .logo { width: 44px; height: 44px; flex: none; display: block; transform: rotate(-3deg); }
   .brand { font-family: var(--font-display); font-weight: 500; font-size: 1.4rem; letter-spacing: -0.01em; margin-right: 4px; }
   .lang { width: 44px; height: 44px; font-size: 0.85rem; font-weight: 700; letter-spacing: 0.04em; }
-  .source { margin-left: auto; color: var(--cobalt); font-size: 0.9rem; }
+  header .source { margin-left: auto; color: var(--cobalt); font-size: 0.9rem; }
   main { padding-bottom: calc(84px + env(safe-area-inset-bottom)); }
   nav { position: fixed; bottom: 0; left: 0; right: 0; z-index: 5; color: var(--nav-bg); }
   .edge { display: block; width: 100%; height: 16px; margin-bottom: -1px; }
