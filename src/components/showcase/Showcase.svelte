@@ -102,15 +102,6 @@
   }
 </script>
 
-<!-- Ink filter: a slightly uneven edge, as if printed or written on the surface. -->
-<svg class="defs" aria-hidden="true" width="0" height="0">
-  <filter id="mb-ink" x="-5%" y="-5%" width="110%" height="110%">
-    <feTurbulence type="fractalNoise" baseFrequency="0.8" numOctaves="2" seed="4" result="t" />
-    <feDisplacementMap in="SourceGraphic" in2="t" scale="1.1" result="d" />
-    <feGaussianBlur in="d" stdDeviation="0.2" />
-  </filter>
-</svg>
-
 <div class="board" style:--mb-font={fontFamily}>
   <!-- Your text: type here and every tile below follows. Same paper style as the type scale. -->
   <label class="tile paper-tile write">
@@ -172,7 +163,6 @@
 
 
 <style>
-  .defs { position: absolute; width: 0; height: 0; }
   /* Straight rows of one or two images; in a row of two both get the same height. */
   .board { display: flex; flex-direction: column; }
   .row { display: flex; }
@@ -184,8 +174,6 @@
     .row > * + * { margin-left: 16px; }
   }
   .tile { flex: 1 1 0; min-width: 0; margin: 0; }
-  .row:nth-child(odd) .photo { transform: rotate(-0.35deg); }
-  .row:nth-child(even) .tile:last-child .photo { transform: rotate(0.5deg); }
   .photo {
     position: relative; overflow: hidden; border-radius: 14px; background: var(--line);
     box-shadow: 3px 3px 0 var(--line);
@@ -204,7 +192,8 @@
     margin: 0; width: 100%; max-height: 100%; font-family: var(--mb-font); color: var(--ink); line-height: 1.2;
     white-space: pre-wrap; overflow-wrap: normal; word-break: normal; hyphens: none; font-size: 16px;
   }
-  .frame.paper p { mix-blend-mode: multiply; filter: url(#mb-ink); opacity: 0.92; }
+  /* No SVG filter or rotation on the text: Safari rasterises those at low resolution and the text goes soft. */
+  .frame.paper p { mix-blend-mode: multiply; opacity: 0.92; }
   .frame:not(.paper):not(.glow) p { mix-blend-mode: multiply; opacity: 0.9; }
   .frame.glow p { text-shadow: 0 1px 12px rgba(0, 0, 0, 0.35); }
   /* Paper tiles (your text, type scale): warm paper, small uppercase caption on top. */
@@ -226,7 +215,7 @@
   .typing:focus-within { border-bottom-color: #e4553f; }
   .write textarea, .marks {
     display: block; width: 100%; box-sizing: border-box; margin: 0; padding: 0; border: 0; border-radius: 0;
-    font-family: var(--mb-font); line-height: 1.2; letter-spacing: normal; font-size: 30px; font-size: max(24px, 6.5cqw);
+    font-family: var(--mb-font); line-height: 1.2; letter-spacing: normal; font-size: 40px; font-size: max(34px, 9cqw);
     white-space: pre-wrap; overflow-wrap: break-word; word-wrap: break-word;
   }
   .write textarea { position: relative; resize: none; background: transparent; color: inherit; overflow: hidden; }
