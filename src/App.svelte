@@ -125,6 +125,18 @@
   nav button:active { transform: none; }
   nav button svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
   nav button:focus-visible { outline-color: var(--mustard); outline-offset: -4px; }
+  /* Wider screens (tablet, desktop): the same tabs as a floating bar with playful, hand-cut edges. */
+  @media (min-width: 768px) and (min-height: 501px) {
+    main { padding-bottom: calc(112px + env(safe-area-inset-bottom)); }
+    nav { left: 50%; right: auto; bottom: calc(18px + env(safe-area-inset-bottom)); width: 440px; margin-left: -220px; }
+    .edge { display: none; }
+    .tabs-row {
+      padding: 0 10px; border-radius: 30px 24px 32px 22px / 26px 32px 22px 30px; transform: rotate(-0.6deg);
+      box-shadow: 4px 4px 0 var(--mustard), 6px 7px 0 var(--coral);
+    }
+    nav button { min-height: 66px; }
+    nav button svg, nav button span { transform: rotate(0.6deg); }
+  }
   /* Phone in landscape: every pixel of height counts. Header scrolls away, tab bar is a slim strip,
      and content keeps clear of the notch on the sides. */
   @media (orientation: landscape) and (max-height: 500px) {
