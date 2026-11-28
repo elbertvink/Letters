@@ -1,6 +1,7 @@
 // Turns drawn strokes into a real font file (OTF via opentype.js, TTF via fonteditor-core).
 import opentype from 'opentype.js';
 import { getStroke } from 'perfect-freehand';
+import polygonClipping from 'polygon-clipping';
 
 // Drawing box is 1000 x 1000 units, same as the font's unitsPerEm.
 export const EM = 1000;
@@ -41,6 +42,31 @@ export function outlineToSvg(pts) {
   return d + 'Z';
 }
 
+/**
+ * Merges all strokes of a letter into clean, non-overlapping rings (canvas coordinates).
+ * Stroke outlines can overlap each other and even themselves; without a real union those
+ * overlaps show up as white gaps where the fill rule cancels out.
+ */
+export function glyphRings(strokes) {
+  const polys = strokes
+    .map(strokeOutline)
+    .filter((o) => o.length >= 3)
+    .map((o) => [[...o.map(([x, y]) => [x, y]), [o[0][0], o[0][1]]]]);
+  if (!polys.length) return [];
+  let merged;
+  try {
+    merged = polygonClipping.union(...polys);
+  } catch {
+    merged = polys; // extremely rare numeric failure: fall back to the raw outlines
+  }
+  // polygon-clipping returns closed rings (last point = first point); drop the duplicate.
+  // Also drop zero-area slivers, which would otherwise disturb the letter's width.
+  return merged
+    .flat()
+    .map((ring) => ring.slice(0, -1))
+    .filter((r) => r.length >= 3 && Math.abs(signedArea(r)) > 1);
+}
+
 function signedArea(pts) {
   let a = 0;
   for (let i = 0; i < pts.length; i++) {
@@ -51,22 +77,26 @@ function signedArea(pts) {
   return a / 2;
 }
 
+/** One SVG path for a whole letter. */
+export function glyphSvg(strokes) {
+  return glyphRings(strokes).map(outlineToSvg).join('');
+}
+
 /** Builds an opentype.js glyph from the strokes of one character. */
 function buildGlyph(char, strokes) {
-  const outlines = strokes.map(strokeOutline).filter((o) => o.length >= 3);
-  if (!outlines.length) return null;
+  const rings = glyphRings(strokes);
+  if (!rings.length) return null;
 
   let minX = Infinity;
   let maxX = -Infinity;
-  for (const o of outlines) for (const [x] of o) { minX = Math.min(minX, x); maxX = Math.max(maxX, x); }
+  for (const r of rings) for (const [x] of r) { minX = Math.min(minX, x); maxX = Math.max(maxX, x); }
   const shift = SIDE_BEARING - minX;
 
   const path = new opentype.Path();
-  for (let o of outlines) {
-    // Font coordinates: y goes up from the baseline.
-    o = o.map(([x, y]) => [Math.round((x + shift) * 10) / 10, Math.round((BASELINE - y) * 10) / 10]);
-    // Give every contour the same direction so overlapping strokes never cancel out.
-    if (signedArea(o) < 0) o.reverse();
+  for (const ring of rings) {
+    // Font coordinates: y goes up from the baseline. Flipping every ring keeps the
+    // outer/hole orientation from the union consistent.
+    const o = ring.map(([x, y]) => [Math.round((x + shift) * 10) / 10, Math.round((BASELINE - y) * 10) / 10]);
     const n = o.length;
     path.moveTo(o[0][0], o[0][1]);
     for (let i = 0; i < n; i++) {
