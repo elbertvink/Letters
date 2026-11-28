@@ -5,7 +5,8 @@
   import { t } from '../../lib/i18n.svelte.js';
   import { strokesOf } from '../../lib/project.svelte.js';
 
-  let { family = '', text = $bindable(''), missing = 0, total = 0 } = $props();
+  let { family = '', text = $bindable(''), missing = 0, total = 0, onsvg = null } = $props();
+  let field;
 
   // Frames are percentages of the image (left, top, right, bottom), measured on the photo itself.
   const T = {
@@ -104,17 +105,26 @@
 
 <div class="board" style:--mb-font={fontFamily}>
   <!-- Your text: type here and every tile below follows. Same paper style as the type scale. -->
-  <label class="tile paper-tile write">
+  <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
+  <div class="tile paper-tile write" onclick={(e) => !e.target.closest('button') && field?.focus()}>
     <span class="caption">
-      <span>{t('yourText')}</span>
+      <span class="title">
+        <span>{t('yourText')}</span>
+        {#if onsvg}
+          <button type="button" class="svg-link" onclick={onsvg} disabled={!family}>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 18C8 8 16 8 19 18" /><rect x="3" y="17" width="4" height="4" rx="0.5" /><rect x="17" y="17" width="4" height="4" rx="0.5" /><path d="M5 18 9 6M19 18 15 6" stroke-dasharray="1.5 2" /><circle cx="9" cy="6" r="1.6" /><circle cx="15" cy="6" r="1.6" /></svg>
+            {t('svgLink')}
+          </button>
+        {/if}
+      </span>
       <span class="missing" class:complete={!missing}>{missing ? t('missing', { missing, total }) : t('allDrawn', { total })}</span>
     </span>
     <span class="typing">
       <!-- Same text, same metrics, behind the field: only the marks of undrawn letters show. -->
       <span class="marks" aria-hidden="true">{#each runs as run, i (i)}{#if run.todo}<mark>{run.s}</mark>{:else}{run.s}{/if}{/each}{'\n'}</span>
-      <textarea bind:value={text} use:grow={[text, family]} rows="1" placeholder={t('sampleEmpty')} spellcheck="false" aria-label={t('sampleLabel')}></textarea>
+      <textarea bind:this={field} bind:value={text} use:grow={[text, family]} rows="1" placeholder={t('sampleEmpty')} spellcheck="false" aria-label={t('sampleLabel')}></textarea>
     </span>
-  </label>
+  </div>
 
   <figure class="tile paper-tile scale" aria-label={t('typeScale')}>
     <figcaption class="caption"><span>{t('typeScale')}</span></figcaption>
@@ -205,6 +215,14 @@
     display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 4px 12px; padding-right: 20px; margin: 0 0 4px;
     font: 600 0.72rem var(--font-ui); letter-spacing: 0.08em; text-transform: uppercase; color: #8a7f6c;
   }
+  .title { display: inline-flex; align-items: baseline; flex-wrap: wrap; }
+  .title > * + * { margin-left: 12px; }
+  .svg-link {
+    display: inline-flex; align-items: center; padding: 0; min-height: 0; border-radius: 4px; background: none; box-shadow: none;
+    font: 600 0.8rem var(--font-ui); letter-spacing: 0; text-transform: none; color: #2e4a94; text-decoration: underline; text-underline-offset: 3px; cursor: pointer;
+  }
+  .svg-link svg { width: 16px; height: 16px; margin-right: 5px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+  .svg-link:disabled { opacity: 0.45; cursor: default; }
   .missing { text-transform: none; letter-spacing: 0; font-size: 0.8rem; color: #a8432c; }
   .missing.complete { color: #3f7a50; }
   .write { padding-bottom: 16px; cursor: text; }

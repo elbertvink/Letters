@@ -180,3 +180,20 @@ test('taper off gives an even stroke width', () => {
   const even = strokeOutlinePoints(s, { taper: false, straighten: 0, weight: 1 });
   assert.ok(Math.abs(widthAt(even) - 60) < 8, `even width close to pen size, got ${widthAt(even)}`);
 });
+
+test('the family zip has Light, Regular and Bold as TTF and OTF, plus a working variable font', async () => {
+  const { buildFamilyZip } = await import('../src/lib/family.js');
+  const { unzipSync } = await import('fflate');
+  const { zip, files } = await buildFamilyZip('Test Hand', glyphs, { taper: true, straighten: 0, light: 0.5, bold: 2 });
+  assert.deepEqual(files.sort(), ['Test-Hand-Bold.otf', 'Test-Hand-Bold.ttf', 'Test-Hand-Light.otf', 'Test-Hand-Light.ttf', 'Test-Hand-Regular.otf', 'Test-Hand-Regular.ttf', 'Test-Hand-Variable.ttf']);
+  const out = unzipSync(zip);
+  const vf = out['Test-Hand/Test-Hand-Variable.ttf'];
+  const font = opentype.parse(vf.buffer.slice(vf.byteOffset, vf.byteOffset + vf.byteLength));
+  assert.ok(font.tables.fvar, 'has an fvar table');
+  assert.equal(font.tables.fvar.axes[0].tag, 'wght');
+  assert.deepEqual([font.tables.fvar.axes[0].minValue, font.tables.fvar.axes[0].defaultValue, font.tables.fvar.axes[0].maxValue], [300, 400, 700]);
+  assert.ok(font.tables.gvar, 'has a gvar table');
+  assert.ok(font.charToGlyph('A').path.commands.length > 0);
+  const bold = opentype.parse(out['Test-Hand/Test-Hand-Bold.ttf'].slice().buffer);
+  assert.equal(bold.tables.os2.usWeightClass, 700);
+});
