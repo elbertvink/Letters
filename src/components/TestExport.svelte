@@ -132,10 +132,11 @@
   .name .field { font-weight: 400; }
   h2 { font-size: 1.3rem; margin: 0 0 12px; }
   textarea {
-    --moss: #4d5f32;
+    /* Soft pastel sage, still dark enough for white text at this size (3:1). */
+    --moss: #7a9c74;
     width: 100%; box-sizing: border-box; font-size: 2.2rem; line-height: 1.3; padding: 16px 18px; border-radius: 18px; margin: 0;
     border: 0; background-color: var(--moss); background-image: var(--grain-soft); color: #fffdf6; resize: vertical;
-    box-shadow: 4px 4px 0 var(--sage); caret-color: var(--mustard);
+    box-shadow: 4px 4px 0 var(--sage), inset 0 0 0 2px var(--ink); caret-color: #fffdf6; text-shadow: 0 1px 2px rgba(40, 60, 35, 0.25);
   }
   textarea::selection { background: var(--mustard); color: var(--ink); }
   textarea:focus-visible { outline-color: var(--mustard); }

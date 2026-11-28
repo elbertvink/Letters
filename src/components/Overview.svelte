@@ -22,11 +22,6 @@
     <h1>Jouw handschrift als lettertype</h1>
     <p>Tik op een letter en teken hem met je vinger of pen. Alles wordt bewaard op dit apparaat.</p>
   </div>
-  <svg class="hills" viewBox="0 0 390 64" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
-    <path class="sage" d="M-10 64V40C60 20 130 28 200 38C270 50 330 26 400 32V64Z" />
-    <circle class="sun" cx="318" cy="26" r="18" />
-    <path class="mint" d="M40 64C40 36 64 22 92 22C120 22 140 40 140 64Z" />
-  </svg>
   <div class="progress" aria-label="Voortgang">
     <div class="bar"><span style:width="{(done / ALL_CHARS.length) * 100}%"></span></div>
     <small>{done} van {ALL_CHARS.length} getekend</small>
@@ -61,11 +56,7 @@
   .overview { padding: 8px 16px 24px; max-width: 960px; margin: 0 auto; }
   .intro h1 { font-size: 1.85rem; margin: 6px 0 8px; line-height: 1.1; max-width: 22ch; }
   .intro p { margin: 0; color: var(--muted); line-height: 1.45; max-width: 46ch; }
-  .hills { display: block; width: calc(100% + 32px); height: 64px; margin: 12px -16px 0; }
-  .hills .sage { fill: var(--sage); }
-  .hills .sun { fill: var(--pink); }
-  .hills .mint { fill: var(--mint); mix-blend-mode: multiply; }
-  .progress { display: flex; align-items: center; gap: 12px; margin-top: 14px; }
+  .progress { display: flex; align-items: center; gap: 12px; margin-top: 18px; }
   .bar { flex: 1; height: 12px; border-radius: 6px; background: var(--line); overflow: hidden; }
   .bar span { display: block; height: 100%; background-color: var(--coral); background-image: var(--grain-soft); border-radius: 6px; transition: width 0.3s; }
   small { color: var(--ink); font-weight: 600; white-space: nowrap; }
