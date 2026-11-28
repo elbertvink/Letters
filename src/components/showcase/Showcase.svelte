@@ -32,12 +32,25 @@
 
   // Type scale, like a brand book: nominal point sizes from big to small.
   const SCALE = [
+    { pt: 72, text: () => short },
     { pt: 48, text: () => words },
     { pt: 32, text: () => words },
     { pt: 24, text: () => 'ABCDEFGHIJKLMNOPQRSTUVWXYZ' },
     { pt: 16, text: () => 'abcdefghijklmnopqrstuvwxyz 0123456789 .,!?&@' },
     { pt: 12, text: () => words },
   ];
+
+  /** Let the text field grow with its text, so nothing you type is hidden. */
+  function grow(node) {
+    const run = () => {
+      node.style.height = 'auto';
+      node.style.height = `${node.scrollHeight}px`;
+    };
+    requestAnimationFrame(run);
+    document.fonts?.ready.then(run);
+    window.addEventListener('resize', run);
+    return { update: () => requestAnimationFrame(run), destroy: () => window.removeEventListener('resize', run) };
+  }
 
   /** Pick the largest font size at which the text still fits its frame. */
   function fit(node, _deps) {
@@ -87,16 +100,17 @@
 </svg>
 
 <div class="board" style:--mb-font={fontFamily}>
-  <figure class="tile scale" aria-label={t('typeScale')}>
-    <figcaption>
-      <span>{t('typeScale')}</span>
+  <!-- Your text: type here and every tile below follows. Same paper style as the type scale. -->
+  <label class="tile paper-tile write">
+    <span class="caption">
+      <span>{t('yourText')}</span>
       <span class="missing" class:complete={!missing}>{missing ? t('missing', { missing, total }) : t('allDrawn', { total })}</span>
-    </figcaption>
-    <!-- The biggest size is the text field itself: type here and every tile follows. -->
-    <label class="step edit">
-      <span class="pt">72</span>
-      <input class="sample" style:--pt="72" bind:value={text} placeholder={t('sampleEmpty')} spellcheck="false" aria-label={t('sampleLabel')} />
-    </label>
+    </span>
+    <textarea bind:value={text} use:grow={[text, family]} rows="1" placeholder={t('sampleEmpty')} spellcheck="false" aria-label={t('sampleLabel')}></textarea>
+  </label>
+
+  <figure class="tile paper-tile scale" aria-label={t('typeScale')}>
+    <figcaption class="caption"><span>{t('typeScale')}</span></figcaption>
     {#each SCALE as step (step.pt)}
       <div class="step">
         <span class="pt">{step.pt}</span>
@@ -174,27 +188,27 @@
   .frame.paper p { mix-blend-mode: multiply; filter: url(#mb-ink); opacity: 0.92; }
   .frame:not(.paper):not(.glow) p { mix-blend-mode: multiply; opacity: 0.9; }
   .frame.glow p { text-shadow: 0 1px 12px rgba(0, 0, 0, 0.35); }
-  /* Type scale tile: warm paper, one line per size, cut off softly at the right edge. */
-  .scale {
+  /* Paper tiles (your text, type scale): warm paper, small uppercase caption on top. */
+  .paper-tile {
     flex: none; container-type: inline-size; background-color: #f7efe1; background-image: var(--grain-soft); color: #1e2430;
-    border-radius: 14px; padding: 20px 0 10px 20px; box-shadow: 3px 3px 0 var(--line); overflow: hidden;
+    border-radius: 14px; padding: 20px 0 10px 20px; box-shadow: 3px 3px 0 var(--line); overflow: hidden; display: block;
   }
-  .scale figcaption {
+  .caption {
     display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 4px 12px; padding-right: 20px; margin: 0 0 4px;
     font: 600 0.72rem var(--font-ui); letter-spacing: 0.08em; text-transform: uppercase; color: #8a7f6c;
   }
   .missing { text-transform: none; letter-spacing: 0; font-size: 0.8rem; color: #a8432c; }
   .missing.complete { color: #3f7a50; }
-  /* The editable line looks like the others, with a dashed underline that says "type here". */
-  .edit { cursor: text; }
-  input.sample {
-    border: 0; margin: 0; padding: 0 20px 2px 0; background: transparent; color: inherit; -webkit-mask-image: none; mask-image: none;
-    border-bottom: 2px dashed rgba(30, 36, 48, 0.18); border-radius: 0; width: auto; margin-right: 20px; padding-right: 0; box-sizing: border-box; text-overflow: ellipsis;
+  .write { padding-bottom: 16px; cursor: text; }
+  .write textarea {
+    display: block; width: calc(100% - 20px); box-sizing: border-box; margin: 8px 0 0; padding: 0 0 6px; border: 0; border-radius: 0; resize: none;
+    background: transparent; color: inherit; font-family: var(--mb-font); line-height: 1.2; overflow: hidden;
+    font-size: 30px; font-size: max(24px, 6.5cqw); border-bottom: 2px dashed rgba(30, 36, 48, 0.18);
   }
-  input.sample:focus { outline: none; border-bottom-color: #e4553f; }
-  input.sample::placeholder { color: rgba(30, 36, 48, 0.3); }
+  .write textarea:focus { outline: none; border-bottom-color: #e4553f; }
+  .write textarea::placeholder { color: rgba(30, 36, 48, 0.3); }
   .step { display: flex; align-items: baseline; border-top: 1px solid rgba(30, 36, 48, 0.12); padding: 14px 0 12px; }
-  .step.edit { border-top: 0; }
+  .scale .step:first-of-type { border-top: 0; }
   .pt { flex: none; width: 34px; font: 500 0.7rem var(--font-ui); color: #8a7f6c; font-variant-numeric: tabular-nums; }
   .sample {
     flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; font-family: var(--mb-font); line-height: 1.15;
