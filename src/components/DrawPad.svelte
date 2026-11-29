@@ -136,6 +136,50 @@
     };
   });
 
+  // Older Safari (iOS 12-15) lacks container units and aspect-ratio, and stumbles over min()/max() with
+  // var() and env() inside. There the pad and the square canvas are measured and sized here instead.
+  const legacy = typeof CSS !== 'undefined' && !(CSS.supports('width', '1cqw') && CSS.supports('aspect-ratio', '1 / 1'));
+  let pad = $state();
+  let wrap = $state();
+  let side = $state(0);
+  const SIDE_BY_SIDE = '(orientation: landscape) and (min-width: 900px), (orientation: landscape) and (max-height: 500px)';
+  const PHONE_LANDSCAPE = '(orientation: landscape) and (max-height: 500px)';
+
+  function fit() {
+    if (!legacy || !pad || !wrap) return;
+    const main = pad.closest('main');
+    const below = main ? parseFloat(getComputedStyle(main).paddingBottom) || 0 : 0;
+    const top = pad.getBoundingClientRect().top + window.pageYOffset;
+    const phoneLandscape = matchMedia(PHONE_LANDSCAPE).matches;
+    const h = Math.floor(window.innerHeight - top - below);
+    pad.style.height = Math.max(phoneLandscape ? 200 : 480, h) + 'px';
+    const cs = getComputedStyle(pad);
+    const inner = pad.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom);
+    if (matchMedia(SIDE_BY_SIDE).matches) {
+      // Canvas left, controls column on the right: as tall as the pad, as wide as the room next to the controls.
+      const room = window.innerWidth - (phoneLandscape ? 340 : 376);
+      wrap.style.width = Math.max(160, Math.min(room, inner)) + 'px';
+    } else {
+      wrap.style.width = '';
+    }
+    side = Math.max(160, Math.floor(Math.min(wrap.clientWidth, wrap.clientHeight)));
+  }
+
+  $effect(() => {
+    if (!legacy || !pad) return;
+    fit();
+    // iOS reports the new size a moment after rotating: measure again once it has settled.
+    let timer;
+    const later = () => { fit(); clearTimeout(timer); timer = setTimeout(fit, 300); };
+    window.addEventListener('resize', later);
+    window.addEventListener('orientationchange', later);
+    return () => {
+      clearTimeout(timer);
+      window.removeEventListener('resize', later);
+      window.removeEventListener('orientationchange', later);
+    };
+  });
+
   /** Confirm before clearing; falls back to the browser's own confirm where <dialog> is missing. */
   function askClear() {
     if (confirmDlg.showModal) confirmDlg.showModal();
@@ -157,7 +201,7 @@
 
 <svelte:window onkeydown={onkey} />
 
-<section class="pad">
+<section class="pad" class:legacy bind:this={pad}>
   <div class="top">
     <button class="icon-btn nav" onclick={() => go(-1)} aria-label={t('prevLetter')}>
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" /></svg>
@@ -171,8 +215,8 @@
     </button>
   </div>
 
-  <div class="canvas-wrap">
-    <div class="sheet">
+  <div class="canvas-wrap" bind:this={wrap}>
+    <div class="sheet" style:width={legacy && side ? side + 'px' : null}>
     <svg
       bind:this={svg}
       class="canvas"
@@ -363,13 +407,11 @@
   .next {
     grid-area: next; min-height: 60px; width: 100%; font-size: 1.15rem; display: flex; align-items: center; justify-content: center; gap: 8px;
   }
-  /* Older Safari (iOS 12-15) lacks container units and aspect-ratio: size the square canvas the classic way. */
-  @supports not (width: 1cqw) {
-    .canvas-wrap { display: block; }
-    .sheet { width: 100%; max-width: calc(100vh - 380px); min-width: 260px; margin: 0 auto; }
-  }
+  /* Older Safari (iOS 12-15): the script measures the free space; the canvas sits centred in it as a square. */
+  .pad.legacy .canvas-wrap { display: block; position: relative; min-height: 0; }
+  .pad.legacy .sheet { position: absolute; top: 50%; left: 50%; -webkit-transform: translate(-50%, -50%); transform: translate(-50%, -50%); }
   @supports not (aspect-ratio: 1 / 1) {
-    .sheet { height: 0; padding-bottom: 100%; }
+    .sheet::before { content: ''; display: block; padding-bottom: 100%; }
     .canvas { position: absolute; top: 0; left: 0; height: 100%; }
   }
   /* Tablet in landscape: canvas big on the left, controls in a column on the right. */
@@ -407,6 +449,11 @@
     .chip { min-height: 34px; font-size: 0.8rem; }
     .straight input { height: 28px; }
     .next { align-self: end; min-height: 48px; font-size: 1rem; }
+  }
+  /* Small phones in landscape (iPhone SE, 8): undo, clear and pen size share one row so the button stays above the tab bar. */
+  @media (orientation: landscape) and (max-height: 400px) {
+    .tools { flex-wrap: nowrap; }
+    .size { flex: 1 1 auto; margin-left: 4px; }
   }
   /* Pen options: a quiet on/off chip and a small slider, margins instead of gap for iOS 12. */
   .opts { grid-area: opts; display: flex; flex-wrap: wrap; align-items: center; margin: -4px 0 0 -10px; }
