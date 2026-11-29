@@ -5,7 +5,15 @@
   import { t } from '../../lib/i18n.svelte.js';
   import { strokesOf } from '../../lib/project.svelte.js';
 
-  let { family = '', text = $bindable(''), missing = 0, total = 0, onsvg = null } = $props();
+  let { family = '', ready = true, text = $bindable(''), missing = 0, total = 0, onsvg = null } = $props();
+  // Show the text only once the font is there and every tile has been fitted (two frames later).
+  let shown = $state(false);
+  $effect(() => {
+    if (!ready) { shown = false; return; }
+    let r2 = 0;
+    const r1 = requestAnimationFrame(() => (r2 = requestAnimationFrame(() => (shown = true))));
+    return () => { cancelAnimationFrame(r1); cancelAnimationFrame(r2); };
+  });
   let field;
 
   // Frames are percentages of the image (left, top, right, bottom), measured on the photo itself.
@@ -102,7 +110,7 @@
   }
 </script>
 
-<div class="board" style:--mb-font={fontFamily}>
+<div class="board" class:loading={!shown} style:--mb-font={fontFamily}>
   <!-- Your text: type here and every tile below follows. Same paper style as the type scale. -->
   <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
   <div class="tile paper-tile write" onclick={(e) => !e.target.closest('button') && field?.focus()}>
@@ -205,6 +213,9 @@
   .frame.paper p { mix-blend-mode: multiply; opacity: 0.92; }
   .frame:not(.paper):not(.glow) p { mix-blend-mode: multiply; opacity: 0.9; }
   .frame.glow p { text-shadow: 0 1px 12px rgba(0, 0, 0, 0.35); }
+  /* While your font loads, the text waits invisibly instead of flashing in a stand-in font. */
+  .board .frame p, .board .sample, .board textarea, .board .marks { transition: opacity 0.2s ease; }
+  .board.loading .frame p, .board.loading .sample, .board.loading textarea, .board.loading .marks { opacity: 0; transition: none; }
   /* Paper tiles (your text, type scale): warm paper, small uppercase caption on top. */
   .paper-tile {
     flex: none; container-type: inline-size; background-color: #f7efe1; background-image: var(--grain-soft); color: #1e2430;
