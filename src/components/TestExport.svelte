@@ -7,12 +7,18 @@
   import Showcase from './showcase/Showcase.svelte';
   import { project, save, drawnCount, penStyle } from '../lib/project.svelte.js';
 
-  let text = $state(t('sample'));
+  // Your text is kept with the project, so it is still there when the app opens again.
+  let text = $state(typeof project.text === 'string' ? project.text : t('sample'));
   // An unchanged sample sentence follows the language switch; your own text stays.
   $effect(() => {
     i18n.lang;
     const sample = t('sample');
     if (SAMPLES.includes(text) && text !== sample) text = sample;
+  });
+  $effect(() => {
+    if (project.text === text) return;
+    project.text = text;
+    save();
   });
   let previewFamily = $state('');
   let busy = $state('');
