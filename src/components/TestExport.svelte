@@ -1,3 +1,8 @@
+<script module>
+  // The last preview font outlives this page, so coming back to it shows your font right away.
+  const preview = { key: '', family: '', face: null, counter: 0 };
+</script>
+
 <script>
   import { onDestroy } from 'svelte';
   import { buildFont, toOtf, textToSvg, fileBaseName } from '../lib/font.js';
@@ -21,10 +26,10 @@
     save();
   });
   let previewFamily = $state('');
+  // Until your font is ready the sample text stays hidden, so it never jumps from a stand-in font.
+  let previewReady = $state(false);
   let busy = $state('');
   let message = $state('');
-  let face = null;
-  let counter = 0;
   let timer;
 
   const done = $derived(drawnCount());
@@ -41,27 +46,37 @@
     const glyphs = JSON.stringify(project.glyphs);
     const s = { ...style };
     const v = variant;
+    const key = JSON.stringify([glyphs, s, v]);
     clearTimeout(timer);
-    timer = setTimeout(() => refreshPreview(JSON.parse(glyphs), s, v), previewFamily ? 250 : 0);
+    if (!drawnCount()) {
+      previewFamily = '';
+      previewReady = true;
+      return;
+    }
+    if (key === preview.key && preview.family) {
+      previewFamily = preview.family;
+      previewReady = true;
+      return;
+    }
+    // First build right away; later edits wait a moment so typing and sliding stay smooth.
+    timer = setTimeout(() => refreshPreview(JSON.parse(glyphs), s, v, key), previewFamily ? 250 : 0);
   });
   onDestroy(() => clearTimeout(timer));
 
-  async function refreshPreview(glyphs, s, v) {
-    if (!drawnCount()) {
-      previewFamily = '';
-      return;
-    }
+  async function refreshPreview(glyphs, s, v, key) {
     try {
       const buffer = toOtf(buildFont(project.name, glyphs, { style: s, variant: v }));
-      const family = `LettersPreview${++counter}`;
+      const family = `LettersPreview${++preview.counter}`;
       const next = new FontFace(family, buffer);
       await next.load();
       document.fonts.add(next);
-      if (face) document.fonts.delete(face);
-      face = next;
+      if (preview.face) document.fonts.delete(preview.face);
+      Object.assign(preview, { key, family, face: next });
       previewFamily = family;
     } catch (err) {
       message = t('previewFailed') + err.message;
+    } finally {
+      previewReady = true;
     }
   }
 
@@ -131,7 +146,7 @@
     {/if}
   </div>
 
-  <Showcase family={previewFamily} bind:text missing={ALL_CHARS.length - done} total={ALL_CHARS.length} onsvg={exportSvg} />
+  <Showcase family={previewFamily} ready={previewReady} bind:text missing={ALL_CHARS.length - done} total={ALL_CHARS.length} onsvg={exportSvg} />
 
   {#if message}<p class="message" role="status">{message}</p>{/if}
 
