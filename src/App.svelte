@@ -118,8 +118,11 @@
     align-items: center; justify-content: center; gap: 3px; color: var(--nav-ink); font-size: 0.8rem; font-weight: 500;
   }
   nav button.active { color: var(--nav-on); font-weight: 600; }
-  nav button.active::after {
-    content: ''; position: absolute; bottom: 6px; left: 50%; width: 30px; height: 4px; margin-left: -15px; border-radius: 2px;
+  /* The line hangs under the label, so it is always at least as wide as the text (never shorter than 30px). */
+  nav button span { position: relative; }
+  nav button.active span::after {
+    content: ''; position: absolute; top: 100%; margin-top: 3px; left: 50%; width: 30px; width: max(30px, calc(100% + 8px));
+    height: 4px; border-radius: 2px; transform: translateX(-50%);
     background: var(--mustard); box-shadow: 2px 1px 0 var(--coral);
   }
   nav button:active { transform: none; }
@@ -146,6 +149,6 @@
     main { padding-bottom: calc(50px + env(safe-area-inset-bottom)); padding-left: env(safe-area-inset-left); padding-right: env(safe-area-inset-right); }
     .edge { display: none; }
     nav button { min-height: 50px; flex-direction: row; gap: 8px; }
-    nav button.active::after { bottom: 4px; }
+    nav button.active span::after { margin-top: 2px; }
   }
 </style>
