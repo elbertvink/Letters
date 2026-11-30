@@ -128,7 +128,7 @@
     </span>
     <span class="typing">
       <!-- Same text, same metrics, behind the field: only the marks of undrawn letters show. -->
-      <span class="marks" aria-hidden="true">{#each runs as run, i (i)}{#if run.todo}<mark>{run.s}</mark>{:else}{run.s}{/if}{/each}{'\n'}</span>
+      <span class="marks" aria-hidden="true">{#each runs as run, i (i)}{#if run.todo}<mark>{run.s}</mark>{:else}{run.s}{/if}{/each}<span class="caret"></span>{'\n'}</span>
       <textarea bind:this={field} bind:value={text} use:grow={[text, family]} rows="1" placeholder={t('sampleEmpty')} spellcheck="false" aria-label={t('sampleLabel')}></textarea>
     </span>
   </div>
@@ -235,7 +235,8 @@
   .svg-link:disabled { opacity: 0.45; cursor: default; }
   .missing { text-transform: none; letter-spacing: 0; font-size: 0.8rem; color: #a8432c; }
   .missing.complete { color: #3f7a50; }
-  .write { padding-bottom: 16px; cursor: text; }
+  /* Your text stands out from the other tiles with a clear ink border: this one you can edit. */
+  .write { padding-bottom: 16px; cursor: text; border: 2px solid rgba(30, 36, 48, 0.75); box-shadow: 4px 4px 0 var(--line-strong); }
   .typing {
     position: relative; display: block; width: calc(100% - 20px); margin: 8px 0 0; padding-bottom: 6px;
     border-bottom: 2px dashed rgba(30, 36, 48, 0.18);
@@ -251,6 +252,15 @@
   /* Undrawn letters: a soft orange wash behind them. */
   .marks { position: absolute; top: 0; left: 0; color: transparent; pointer-events: none; user-select: none; -webkit-user-select: none; }
   .marks mark { color: transparent; background: rgba(240, 140, 60, 0.28); border-radius: 3px; }
+  /* A blinking caret after your own text while the field isn't focused, to show you can type here.
+     Once you tap in, the real caret takes over. */
+  .marks .caret {
+    display: inline-block; width: 0; height: 1em; vertical-align: -0.12em; margin-left: 2px;
+    border-left: 3px solid #e4553f; animation: caret-blink 1.1s steps(1) infinite;
+  }
+  .typing:focus-within .caret { display: none; }
+  @keyframes caret-blink { 50% { opacity: 0; } }
+  @media (prefers-reduced-motion: reduce) { .marks .caret { animation: none; } }
   .write textarea::placeholder { color: rgba(30, 36, 48, 0.3); }
   .step { display: flex; align-items: baseline; border-top: 1px solid rgba(30, 36, 48, 0.12); padding: 14px 0 12px; }
   .scale .step:first-of-type { border-top: 0; }
