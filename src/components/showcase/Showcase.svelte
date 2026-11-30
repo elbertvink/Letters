@@ -5,7 +5,7 @@
   import { t } from '../../lib/i18n.svelte.js';
   import { strokesOf } from '../../lib/project.svelte.js';
 
-  let { family = '', ready = true, text = $bindable(''), missing = 0, total = 0, onsvg = null } = $props();
+  let { family = '', ready = true, text = $bindable(''), missing = 0, total = 0, onsvg = null, onstl = null } = $props();
   // Show the text only once the font is there and every tile has been fitted (two frames later).
   let shown = $state(false);
   $effect(() => {
@@ -121,6 +121,12 @@
           <button type="button" class="svg-link" onclick={onsvg} disabled={!family}>
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 18C8 8 16 8 19 18" /><rect x="3" y="17" width="4" height="4" rx="0.5" /><rect x="17" y="17" width="4" height="4" rx="0.5" /><path d="M5 18 9 6M19 18 15 6" stroke-dasharray="1.5 2" /><circle cx="9" cy="6" r="1.6" /><circle cx="15" cy="6" r="1.6" /></svg>
             {t('svgLink')}
+          </button>
+        {/if}
+        {#if onstl}
+          <button type="button" class="svg-link" onclick={onstl} disabled={!family} title={t('stlHint')}>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 20 7.5v9L12 21l-8-4.5v-9z" /><path d="M4 7.5 12 12l8-4.5M12 12v9" /></svg>
+            {t('stlLink')}
           </button>
         {/if}
       </span>
