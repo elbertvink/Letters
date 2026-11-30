@@ -108,19 +108,6 @@
       message = t('svgFailed') + err.message;
     }
   }
-
-  /** The text as a 3D-printable model: letters standing on a thin plate, in millimetres. */
-  async function exportStl() {
-    message = '';
-    try {
-      const { textToStl } = await import('../lib/stl.js');
-      const font = buildFont(project.name, $state.snapshot(project.glyphs), { style: penStyle(weightOf(variant)), variant });
-      const stl = textToStl(font, text.trim() || ' ', { name: project.name });
-      download(stl, `${fileBaseName(project.name)}-${variant}-${t('svgFile')}.stl`, 'model/stl');
-    } catch (err) {
-      message = t('stlFailed') + err.message;
-    }
-  }
 </script>
 
 <section class="test">
@@ -159,7 +146,7 @@
     {/if}
   </div>
 
-  <Showcase family={previewFamily} ready={previewReady} bind:text missing={ALL_CHARS.length - done} total={ALL_CHARS.length} onsvg={exportSvg} onstl={exportStl} />
+  <Showcase family={previewFamily} ready={previewReady} bind:text missing={ALL_CHARS.length - done} total={ALL_CHARS.length} onsvg={exportSvg} />
 
   {#if message}<p class="message" role="status">{message}</p>{/if}
 
