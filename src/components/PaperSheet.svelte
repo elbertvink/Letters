@@ -5,18 +5,15 @@
   import { toGray, readSheet, straightPage } from '../lib/scan.js';
   import { download } from '../lib/download.js';
   import { t } from '../lib/i18n.svelte.js';
-  import { project, hasInk, setScanned } from '../lib/project.svelte.js';
-  import GlyphShape from './GlyphShape.svelte';
+  import { project, setScanned, restoreGlyphs } from '../lib/project.svelte.js';
 
   const MAX_SIDE = 2400; // photo pixels on the longest side; plenty for 36 boxes, and fast on a phone
 
   let fileInput;
   let busy = $state('');
   let pages = $state([]); // one entry per photo: { name, thumb, page, count, error }
-  let found = $state([]); // { char, ink, skip }
   let message = $state('');
-
-  const chosen = $derived(found.filter((l) => !l.skip));
+  let before = $state(null); // the letters as they were before the last photos, for undo
 
   function downloadPdf() {
     const pdf = templatePdf({
@@ -70,6 +67,7 @@
     e.currentTarget.value = '';
     if (!files.length) return;
     message = '';
+    before = null;
     pages = [];
     const letters = new Map();
     for (const [i, file] of files.entries()) {
@@ -90,21 +88,18 @@
       }
     }
     busy = '';
-    found = [...letters.values()].map((l) => ({ ...l, skip: false }));
-    if (!found.length && pages.every((p) => !p.error)) message = t('paperNone');
+    // Fill the letters in right away: they show up in the overview below.
+    if (letters.size) {
+      before = setScanned([...letters.values()]);
+      message = t('paperAdded', { n: letters.size });
+    } else if (pages.every((p) => !p.error)) message = t('paperNone');
   }
 
-  function add() {
-    const n = chosen.length;
-    setScanned(chosen.map(({ char, ink }) => ({ char, ink })));
-    found = [];
+  function undo() {
+    restoreGlyphs($state.snapshot(before));
+    before = null;
     pages = [];
-    message = t('paperAdded', { n });
-  }
-
-  function cancel() {
-    found = [];
-    pages = [];
+    message = t('paperUndone');
   }
 </script>
 
@@ -125,7 +120,12 @@
   <input bind:this={fileInput} type="file" accept="image/*" multiple hidden onchange={readPhotos} />
 
   {#if busy}<p class="status" role="status">{busy}</p>{/if}
-  {#if message}<p class="status" role="status">{message}</p>{/if}
+  {#if message}
+    <p class="status" role="status">
+      {message}
+      {#if before}<button class="undo" onclick={undo}>{t('paperUndo')}</button>{/if}
+    </p>
+  {/if}
 
   {#if pages.length}
     <ul class="photos">
@@ -136,29 +136,6 @@
         </li>
       {/each}
     </ul>
-  {/if}
-
-  {#if found.length}
-    <p class="hint">{t('paperPick')}</p>
-    <div class="grid">
-      {#each found as l}
-        <button
-          class="tile"
-          class:skip={l.skip}
-          aria-pressed={!l.skip}
-          aria-label={t('paperSkip', { char: l.char })}
-          onclick={() => (l.skip = !l.skip)}
-        >
-          <span class="label">{l.char}</span>
-          {#if hasInk(project.glyphs[l.char])}<span class="replaces" title={t('paperReplaces')}></span>{/if}
-          <svg viewBox="0 0 1000 1000" aria-hidden="true"><GlyphShape ink={l.ink} /></svg>
-        </button>
-      {/each}
-    </div>
-    <div class="actions">
-      <button class="primary" onclick={add} disabled={!chosen.length}>{t('paperAdd', { n: chosen.length })}</button>
-      <button onclick={cancel}>{t('cancel')}</button>
-    </div>
   {/if}
 </section>
 
@@ -174,24 +151,11 @@
   .actions { display: flex; flex-wrap: wrap; margin-top: 14px; }
   /* Margins, not flex gap: Safari before 14.1 ignores gap on flexbox. */
   .actions button { min-height: 46px; padding: 0 18px; margin: 0 10px 8px 0; }
-  .status, .hint, .photos { flex-basis: 100%; }
+  .status, .photos { flex-basis: 100%; }
   .status { margin-top: 12px; font-weight: 600; }
-  .hint { margin-top: 14px; color: var(--muted); font-size: 0.9rem; }
   .photos { list-style: none; padding: 0; margin: 14px 0 0; }
   .photos li { display: flex; align-items: center; margin-top: 8px; font-weight: 500; }
   .photos li.failed { color: var(--danger); }
   .photos img { width: 60px; height: auto; margin-right: 12px; border-radius: 4px; box-shadow: 2px 2px 0 var(--line-strong); }
-  .grid { flex-basis: 100%; display: grid; grid-template-columns: repeat(auto-fill, minmax(58px, 1fr)); gap: 8px; margin-top: 10px; }
-  .tile {
-    position: relative; aspect-ratio: 1; padding: 0; border-radius: 16px; overflow: hidden;
-    background-color: var(--paper); background-image: none; box-shadow: inset 0 0 0 2px var(--mint);
-  }
-  .tile.skip { opacity: 0.35; box-shadow: inset 0 0 0 2px var(--line); }
-  .tile svg { position: absolute; top: 6px; left: 6px; width: calc(100% - 12px); height: calc(100% - 12px); fill: var(--ink); }
-  .label { position: absolute; top: 3px; left: 7px; font-size: 0.68rem; color: var(--muted); font-weight: 500; }
-  .replaces { position: absolute; top: 7px; right: 7px; width: 8px; height: 8px; border-radius: 50%; background: var(--coral); }
-  @supports not (aspect-ratio: 1 / 1) {
-    .tile { height: 0; padding-bottom: 100%; }
-  }
-  .actions + .grid, .grid + .actions { flex-basis: 100%; }
+  .undo { min-height: 40px; padding: 0 14px; margin-left: 8px; background-color: transparent; background-image: none; color: var(--cobalt); box-shadow: inset 0 0 0 2px var(--cobalt); }
 </style>

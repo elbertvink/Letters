@@ -82,10 +82,26 @@ export function hasInk(g) {
   return Boolean(g && (g.strokes?.length || g.ink?.length));
 }
 
-/** Puts letters read from a photo into the project; they replace what was there before. */
+/**
+ * Puts letters read from a photo into the project; they replace what was there before.
+ * @returns {Record<string, object|null>} the letters as they were, for restoreGlyphs (undo)
+ */
 export function setScanned(letters) {
+  const before = {};
   for (const { char, ink } of letters) {
-    if (ink?.length) project.glyphs[char] = { strokes: [], ink };
+    if (!ink?.length) continue;
+    if (!(char in before)) before[char] = project.glyphs[char] ? JSON.parse(JSON.stringify(project.glyphs[char])) : null;
+    project.glyphs[char] = { strokes: [], ink };
+  }
+  save();
+  return before;
+}
+
+/** Puts letters back as they were (see setScanned). */
+export function restoreGlyphs(before) {
+  for (const [char, g] of Object.entries(before)) {
+    if (g) project.glyphs[char] = g;
+    else delete project.glyphs[char];
   }
   save();
 }
