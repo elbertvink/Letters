@@ -35,6 +35,7 @@
 
   const index = $derived(ALL_CHARS.indexOf(char));
   const strokes = $derived(project.glyphs[char]?.strokes ?? []);
+  const ink = $derived(project.glyphs[char]?.ink ?? []);
   const livePath = $derived(current ? glyphSvg([current], penStyle()) : '');
   const taper = $derived(project.taper !== false);
   const straightPct = $derived(Math.round((Number(project.straighten) || 0) * 100));
@@ -240,7 +241,7 @@
         <text class="ghost" x="500" y={BASELINE} text-anchor="middle">{char}</text>
       {/if}
       <g class="ink">
-        <GlyphShape {strokes} />
+        <GlyphShape {strokes} {ink} />
         {#if livePath}<path d={livePath} />{/if}
       </g>
       {#if sizing}
@@ -266,7 +267,7 @@
     <button class="icon-btn" onclick={() => undoStroke(char)} disabled={!strokes.length} aria-label={t('undo')} title={t('undo')}>
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14L4 9l5-5" /><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11" /></svg>
     </button>
-    <button class="icon-btn" onclick={askClear} disabled={!strokes.length} aria-label={t('clearLetter')} title={t('clearLetter')}>
+    <button class="icon-btn" onclick={askClear} disabled={!strokes.length && !ink.length} aria-label={t('clearLetter')} title={t('clearLetter')}>
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3" /></svg>
     </button>
     <div class="size">

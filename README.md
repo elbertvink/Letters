@@ -15,7 +15,8 @@
 
 1. **Letters**: overzicht van alle tekens en hoeveel je al getekend hebt.
 2. **Tekenen**: één groot tekenvak per letter met hulplijnen (hoofdletterhoogte, x-hoogte, basislijn).
-3. **Testen**: typ een zin in je eigen lettertype en download TTF of OTF. Bewaar je project als bestand om later verder te gaan.
+3. **Liever op papier?** Download op de Letters-pagina een PDF-sjabloon, schrijf elke letter met een zwarte stift in zijn vak en kies een foto van elk blad. Letters zoekt de vier zwarte hoekblokjes, trekt het blad recht, leest het bladnummer uit de blokjes onderaan en zet de inkt per vak om in vloeiende contouren. Ook dat gebeurt helemaal in de browser.
+4. **Testen**: typ een zin in je eigen lettertype en download TTF of OTF. Bewaar je project als bestand om later verder te gaan.
 
 ## Ontwikkelen
 
@@ -37,6 +38,7 @@ npm run build    # productie-build in dist/
 | Streken samenvoegen | [polygon-clipping](https://github.com/mfogel/polygon-clipping) | MIT |
 | OTF maken | [opentype.js](https://github.com/opentypejs/opentype.js) | MIT |
 | TTF maken | [fonteditor-core](https://github.com/kekee000/fonteditor-core) | MIT |
+| PDF-sjabloon en foto lezen | eigen code (`src/lib/sheet.js`, `src/lib/scan.js`) | AGPL |
 | Offline / installeerbaar | [vite-plugin-pwa](https://github.com/vite-pwa/vite-plugin-pwa) | MIT |
 
 De hele weg van penstreek naar lettertype gebeurt in de browser: elke streek wordt een contour (`src/lib/font.js`), alle contouren krijgen dezelfde draairichting zodat overlappende streken elkaar niet uitgummen, en daarna wordt het een OpenType-lettertype met 1000 eenheden per em.
@@ -47,7 +49,6 @@ De hele weg van penstreek naar lettertype gebeurt in de browser: elke streek wor
 
 ## Plannen
 
-- Sjabloon printen, invullen en scannen of fotograferen
 - Meerdere versies per letter, afwisselend gebruikt voor een natuurlijker handschrift
 - Accenten automatisch samenstellen (é = e + ´)
 - Automatische spatiëring en kerning

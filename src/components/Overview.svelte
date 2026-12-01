@@ -1,7 +1,8 @@
 <script>
   import { GROUPS, ALL_CHARS } from '../lib/charsets.js';
-  import { project, drawnCount } from '../lib/project.svelte.js';
+  import { project, drawnCount, hasInk } from '../lib/project.svelte.js';
   import GlyphShape from './GlyphShape.svelte';
+  import PaperSheet from './PaperSheet.svelte';
   import { t } from '../lib/i18n.svelte.js';
 
   let { onpick } = $props();
@@ -27,22 +28,25 @@
     <small>{t('drawnOf', { done, total: ALL_CHARS.length })}</small>
   </div>
 
+  <PaperSheet />
+
   {#each GROUPS as group}
     <h2>{t(group.id)}</h2>
     <div class="grid">
       {#each group.chars as char, i}
-        {@const strokes = project.glyphs[char]?.strokes ?? []}
+        {@const g = project.glyphs[char]}
+        {@const filled = hasInk(g)}
         <button
           class="tile"
-          class:filled={strokes.length}
-          style:--tile={strokes.length ? INKS[i % INKS.length] : undefined}
+          class:filled
+          style:--tile={filled ? INKS[i % INKS.length] : undefined}
           style:--shape={SHAPES[(i * 2) % SHAPES.length]}
           onclick={() => onpick(char)}
           aria-label={t('drawChar', { char })}
         >
           <span class="label">{char}</span>
-          {#if strokes.length}
-            <svg viewBox="0 0 1000 1000" aria-hidden="true"><GlyphShape {strokes} /></svg>
+          {#if filled}
+            <svg viewBox="0 0 1000 1000" aria-hidden="true"><GlyphShape strokes={g.strokes ?? []} ink={g.ink ?? []} /></svg>
           {:else}
             <span class="ghost" aria-hidden="true">{char}</span>
           {/if}

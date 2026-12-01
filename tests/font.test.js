@@ -197,3 +197,23 @@ test('the family zip has Light, Regular and Bold as TTF and OTF, plus a working 
   const bold = opentype.parse(out['Test-Hand/Test-Hand-Bold.ttf'].slice().buffer);
   assert.equal(bold.tables.os2.usWeightClass, 700);
 });
+
+test('letters from a photo (ink outlines) go into every font of the family, also next to drawn strokes', async () => {
+  const { buildFamilyZip } = await import('../src/lib/family.js');
+  const { unzipSync } = await import('fflate');
+  const square = (x0, y0, x1, y1) => [[x0, y0], [x1, y0], [x1, y1], [x0, y1], [x0, y0]];
+  // A ring with a hole: outer square and an inner square, as polygon-clipping gives it.
+  const ink = [[square(200, 300, 600, 750), square(300, 400, 500, 650)]];
+  const mixed = { ...glyphs, O: { strokes: [], ink }, Q: { strokes: [line(450, 600, 650, 800)], ink } };
+  const { zip } = await buildFamilyZip('Scan Hand', mixed, { taper: true, straighten: 0, light: 0.5, bold: 2 });
+  const out = unzipSync(zip);
+  for (const name of ['Regular.otf', 'Regular.ttf', 'Bold.ttf', 'Variable.ttf']) {
+    const f = out[`Scan-Hand/Scan-Hand-${name}`];
+    const font = opentype.parse(f.buffer.slice(f.byteOffset, f.byteOffset + f.byteLength));
+    const O = font.charToGlyph('O');
+    assert.ok(O.index > 0 && O.path.commands.length > 0, `O in ${name}`);
+    assert.equal(winding(O, [240, 225]), 0, `the hole of O stays open in ${name}`);
+    assert.notEqual(winding(O, [90, 225]), 0, `the ring of O is ink in ${name}`);
+    assert.ok(font.charToGlyph('Q').index > 0, `Q in ${name}`);
+  }
+});
