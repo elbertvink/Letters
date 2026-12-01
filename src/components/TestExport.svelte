@@ -4,7 +4,8 @@
 </script>
 
 <script>
-  import { onDestroy } from 'svelte';
+  import { onDestroy, onMount } from 'svelte';
+  import { warmInk } from '../lib/inkweight.js';
   import { buildFont, toOtf, textToSvg, fileBaseName } from '../lib/font.js';
   import { i18n, t, SAMPLES } from '../lib/i18n.svelte.js';
   import { ALL_CHARS } from '../lib/charsets.js';
@@ -28,6 +29,10 @@
   let previewFamily = $state('');
   // Until your font is ready the sample text stays hidden, so it never jumps from a stand-in font.
   let previewReady = $state(false);
+  // True while the preview shows an older version than the current settings (e.g. while sliding Bold).
+  let updating = $state(false);
+  let building = false;
+  let pending = null;
   let busy = $state('');
   let message = $state('');
   let timer;
@@ -48,22 +53,32 @@
     const v = variant;
     const key = JSON.stringify([glyphs, s, v]);
     clearTimeout(timer);
+    pending = null;
     if (!drawnCount()) {
       previewFamily = '';
       previewReady = true;
+      updating = false;
       return;
     }
     if (key === preview.key && preview.family) {
       previewFamily = preview.family;
       previewReady = true;
+      updating = false;
       return;
     }
-    // First build right away; later edits wait a moment so typing and sliding stay smooth.
-    timer = setTimeout(() => refreshPreview(JSON.parse(glyphs), s, v, key), previewFamily ? 250 : 0);
+    updating = true;
+    // Build right away. While a build runs, only the newest settings wait for the next one, so sliding
+    // shows in-between steps instead of one result after you let go.
+    const job = () => refreshPreview(JSON.parse(glyphs), s, v, key);
+    if (building) pending = job;
+    else timer = setTimeout(job, previewFamily ? 30 : 0);
   });
   onDestroy(() => clearTimeout(timer));
+  // Get letters from a photo ready for Light and Bold in quiet moments, so the first slide is quick too.
+  onMount(() => warmInk(Object.values($state.snapshot(project.glyphs)).map((g) => g.ink)));
 
   async function refreshPreview(glyphs, s, v, key) {
+    building = true;
     try {
       const buffer = toOtf(buildFont(project.name, glyphs, { style: s, variant: v }));
       const family = `LettersPreview${++preview.counter}`;
@@ -77,6 +92,12 @@
       message = t('previewFailed') + err.message;
     } finally {
       previewReady = true;
+      building = false;
+      if (pending) {
+        const next = pending;
+        pending = null;
+        timer = setTimeout(next, 0);
+      } else updating = false;
     }
   }
 
@@ -146,7 +167,7 @@
     {/if}
   </div>
 
-  <Showcase family={previewFamily} ready={previewReady} bind:text missing={ALL_CHARS.length - done} total={ALL_CHARS.length} onsvg={exportSvg} />
+  <Showcase family={previewFamily} ready={previewReady} {updating} bind:text missing={ALL_CHARS.length - done} total={ALL_CHARS.length} onsvg={exportSvg} />
 
   {#if message}<p class="message" role="status">{message}</p>{/if}
 

@@ -5,6 +5,7 @@
   import { BASELINE, X_HEIGHT, CAP_HEIGHT, EM } from '../lib/font.js';
   import { toGray, readSheet, straightPage } from '../lib/scan.js';
   import { download } from '../lib/download.js';
+  import { warmInk } from '../lib/inkweight.js';
   import { t } from '../lib/i18n.svelte.js';
   import { project, setScanned, restoreGlyphs } from '../lib/project.svelte.js';
 
@@ -92,6 +93,7 @@
     // Fill the letters in right away: they show up in the overview below.
     if (letters.size) {
       before = setScanned([...letters.values()]);
+      warmInk([...letters.values()].map((l) => l.ink));
       message = t('paperAdded', { n: letters.size });
     } else if (pages.every((p) => !p.error)) message = t('paperNone');
   }

@@ -212,8 +212,10 @@ test('letters from a photo (ink outlines) go into every font of the family, also
     const font = opentype.parse(f.buffer.slice(f.byteOffset, f.byteOffset + f.byteLength));
     const O = font.charToGlyph('O');
     assert.ok(O.index > 0 && O.path.commands.length > 0, `O in ${name}`);
-    assert.equal(winding(O, [240, 225]), 0, `the hole of O stays open in ${name}`);
-    assert.notEqual(winding(O, [90, 225]), 0, `the ring of O is ink in ${name}`);
+    // Bold and Light move the outline, so look from the middle of the letter and just inside its left edge.
+    const box = O.getBoundingBox();
+    assert.equal(winding(O, [(box.x1 + box.x2) / 2, 225]), 0, `the hole of O stays open in ${name}`);
+    assert.notEqual(winding(O, [box.x1 + 20, 225]), 0, `the ring of O is ink in ${name}`);
     assert.ok(font.charToGlyph('Q').index > 0, `Q in ${name}`);
   }
 });
