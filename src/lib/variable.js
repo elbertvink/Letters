@@ -3,6 +3,7 @@
 // (overlaps are fine with the nonzero fill rule) and is resampled to a fixed number of points.
 import { Font } from 'fonteditor-core';
 import { buildFont, toOtf, strokeOutline, BASELINE } from './font.js';
+import { shiftRing } from './inkweight.js';
 
 const SIDE_BEARING = 40;
 const AXIS = { min: 300, def: 400, max: 700 };
@@ -57,14 +58,16 @@ export function buildVariableFont(familyName, glyphs, { taper = true, straighten
 /** Outlines for each weight with identical point structure, or null when a letter has no ink. */
 function compatibleMasters(strokes, weights, style, ink = []) {
   const perWeight = weights.map(() => []);
-  // Ink from a photo has one fixed shape: the same contours in every master, so it keeps its thickness.
+  // Ink from a photo: every master has the same points, moved onto the thinner or bolder outline.
   for (const polygon of Array.isArray(ink) ? ink : []) {
     polygon.forEach((closed, k) => {
-      let ring = closed.slice(0, -1).map(([x, y]) => [x, BASELINE - y]);
-      if (ring.length < 3) return;
-      // TrueType: outer contours clockwise (negative area with y up), holes the other way.
-      if (k === 0 ? area(ring) > 0 : area(ring) < 0) ring = ring.reverse();
-      perWeight.forEach((list) => list.push(ring));
+      const own = closed.slice(0, -1);
+      if (own.length < 3) return;
+      let rings = weights.map((w) => (w === 1 ? own : shiftRing(ink, own, w)).map(([x, y]) => [x, BASELINE - y]));
+      // TrueType: outer contours clockwise (negative area with y up), holes the other way. Decide on the regular
+      // master and turn all masters the same way, so they stay compatible.
+      if (k === 0 ? area(rings[1]) > 0 : area(rings[1]) < 0) rings = rings.map((r) => [...r].reverse());
+      rings.forEach((r, i) => perWeight[i].push(r));
     });
   }
   for (const stroke of strokes) {
