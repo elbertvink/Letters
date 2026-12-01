@@ -37,7 +37,7 @@ test('page codes read back, and damaged codes are refused', () => {
 
 const PX = 3;
 
-function printedPage(page, ink) {
+function printedPage(page, ink, lines = 170) {
   const w = Math.round(PAGE_W * PX);
   const h = Math.round(PAGE_H * PX);
   const data = new Uint8ClampedArray(w * h).fill(235);
@@ -48,11 +48,13 @@ function printedPage(page, ink) {
   for (const [cx, cy] of MARKERS) box(cx - MARKER / 2, cy - MARKER / 2, MARKER, MARKER, 25);
   codeBits(page).forEach((bit, i) => bit && box(CODE_SLOTS[i][0] - CODE_SIZE / 2, CODE_SLOTS[i][1] - CODE_SIZE / 2, CODE_SIZE, CODE_SIZE, 25));
   for (const { char, x, y } of pageCells(page)) {
-    box(x, y, CELL, 0.7, 170); // box lines, light grey
-    box(x, y + CELL, CELL, 0.7, 170);
-    box(x, y, 0.7, CELL, 170);
-    box(x + CELL, y, 0.7, CELL, 170);
-    box(x, y + CELL * 0.75, CELL, 0.7, 175); // baseline
+    box(x, y, CELL, 0.7, lines); // box lines, light grey
+    box(x, y + CELL, CELL, 0.7, lines);
+    box(x, y, 0.7, CELL, lines);
+    box(x + CELL, y, 0.7, CELL, lines);
+    box(x, y + CELL * 0.75, CELL, 0.7, lines + 5); // baseline
+    box(x, y + CELL * 0.3, CELL, 0.5, lines + 15); // x-height
+    box(x, y + CELL * 0.1, CELL, 0.5, lines + 15); // cap height
     box(x + 2, y - 10, 6, 7, 30); // the printed label above the box
     // Ink, given in drawing units (0-1000) inside the box.
     for (const [ux, uy, uw, uh] of ink[char] || []) box(x + (ux * CELL) / 1000, y + (uy * CELL) / 1000, (uw * CELL) / 1000, (uh * CELL) / 1000, 40);
@@ -60,8 +62,8 @@ function printedPage(page, ink) {
   return { width: w, height: h, data };
 }
 
-function photo(page, corners, { width = 1500, height = 2000, ink = {} } = {}) {
-  const src = printedPage(page, ink);
+function photo(page, corners, { width = 1500, height = 2000, ink = {}, lines } = {}) {
+  const src = printedPage(page, ink, lines);
   // Page points → photo pixels via the four corner blocks; then sample the print back.
   const H = homography(MARKERS, corners);
   const inv = homography(corners, MARKERS);
@@ -148,4 +150,28 @@ test('scanned ink ends up in the font', () => {
   assert.ok(A.path.commands.length > 4);
   const box = A.getBoundingBox();
   assert.ok(Math.abs(box.y1 - 0) < 15 && Math.abs(box.y2 - 600) < 15, `A sits on the baseline: ${box.y1}..${box.y2}`);
+});
+
+test('printed guide lines that come out dark are not taken for ink', () => {
+  // Some printers and cameras make the grey lines much darker than intended.
+  const corners = [[250, 260], [1290, 330], [1360, 1800], [170, 1730]];
+  const { img } = photo(0, corners, { ink: INK, lines: 95 });
+  const res = readSheet(img);
+  assert.ok(!res.error, `read failed: ${res.error}`);
+  const byChar = Object.fromEntries(res.letters.map((l) => [l.char, l.ink]));
+  const blanks = res.letters.filter((l) => !INK[l.char] && l.ink.length).map((l) => l.char);
+  assert.deepEqual(blanks, [], 'no line pieces in empty boxes');
+  const [x0, , x1] = bounds(byChar.A);
+  assert.ok(Math.abs(x0 - 300) < 15 && Math.abs(x1 - 700) < 15, `A keeps its own width: ${x0}..${x1}`);
+  const [bx0, , bx1] = bounds(byChar.B);
+  assert.ok(Math.abs(bx0 - 300) < 15 && Math.abs(bx1 - 600) < 15, `o keeps its own width: ${bx0}..${bx1}`);
+});
+
+test('loose guide-line pieces are removed from ink read earlier', async () => {
+  const { dropLinePieces } = await import('../src/lib/scan.js');
+  const rect = (x0, y0, x1, y1) => [[[x0, y0], [x1, y0], [x1, y1], [x0, y1], [x0, y0]]];
+  const letter = rect(300, 300, 400, 750);
+  const sliver = rect(420, 745, 700, 755); // a piece of the baseline
+  const dot = rect(500, 700, 540, 750); // a full stop on the baseline stays
+  assert.deepEqual(dropLinePieces([letter, sliver, dot]), [letter, dot]);
 });

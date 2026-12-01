@@ -1,5 +1,6 @@
 // The user's font project, saved automatically in this browser.
 import { i18n } from './i18n.svelte.js';
+import { dropLinePieces } from './scan.js';
 
 const KEY = 'letters.project.v1';
 
@@ -32,6 +33,8 @@ function load() {
     if (raw) {
       const saved = { ...empty(), ...JSON.parse(raw) };
       if (saved.name === OLD_DEFAULT_NAME) saved.name = randomName();
+      // Letters read from a photo before guide-line pieces were filtered out: clean them up.
+      for (const g of Object.values(saved.glyphs || {})) if (g?.ink) g.ink = dropLinePieces(g.ink);
       return saved;
     }
   } catch {
@@ -123,6 +126,7 @@ export function importJson(text) {
   const data = JSON.parse(text);
   if (typeof data !== 'object' || !data || typeof data.glyphs !== 'object') throw new Error('Geen geldig projectbestand / not a valid project file');
   const next = { ...empty(), ...data };
+  for (const g of Object.values(next.glyphs)) if (g?.ink) g.ink = dropLinePieces(g.ink);
   for (const k of Object.keys(project)) delete project[k];
   Object.assign(project, next);
   save();
