@@ -1,7 +1,8 @@
 <script>
   // Paper route: print the template, fill it in by hand, photograph it, and read the letters back in.
   // The PDF is made here and the photos are read here; nothing leaves the device.
-  import { templatePdf, pageCount } from '../lib/sheet.js';
+  import { templatePdf, pageCount, pageCells, codeBits, MARKERS, MARKER, CODE_SLOTS, CODE_SIZE, CELL, MARGIN, PAGE_W, PAGE_H } from '../lib/sheet.js';
+  import { BASELINE, X_HEIGHT, CAP_HEIGHT, EM } from '../lib/font.js';
   import { toGray, readSheet, straightPage } from '../lib/scan.js';
   import { download } from '../lib/download.js';
   import { t } from '../lib/i18n.svelte.js';
@@ -104,11 +105,28 @@
 </script>
 
 <section class="card paper" aria-labelledby="paper-title">
-  <svg class="sheet-icon" viewBox="0 0 48 60" aria-hidden="true">
-    <path class="page" d="M6 3h28l11 11v41a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z" />
-    <rect x="9" y="8" width="5" height="5" /><rect x="35" y="47" width="5" height="5" /><rect x="9" y="47" width="5" height="5" />
-    <path class="pen" d="M15 34c3-9 6-9 6 0s4 8 7-1 4-6 6 1" />
-  </svg>
+  <!-- A small picture of the first page of the template, drawn from the same layout as the PDF. -->
+  <button class="sheet-preview" onclick={downloadPdf} aria-label={t('paperPdf')} title={t('paperPdf')}>
+    <svg viewBox="0 0 {PAGE_W} {PAGE_H}" aria-hidden="true">
+      <rect class="page" width={PAGE_W} height={PAGE_H} />
+      {#each MARKERS as [x, y]}<rect class="block" x={x - MARKER / 2} y={y - MARKER / 2} width={MARKER} height={MARKER} />{/each}
+      {#each codeBits(0) as bit, i}
+        {#if bit}<rect class="block" x={CODE_SLOTS[i][0] - CODE_SIZE / 2} y={CODE_SLOTS[i][1] - CODE_SIZE / 2} width={CODE_SIZE} height={CODE_SIZE} />{/if}
+      {/each}
+      <rect class="text-line dark" x={MARGIN + MARKER + 14} y={MARGIN + 6} width="230" height="15" rx="4" />
+      <rect class="text-line" x={MARGIN + MARKER + 14} y={MARGIN + 28} width="80" height="8" rx="3" />
+      <rect class="text-line" x="40" y="80" width="470" height="7" rx="3" />
+      <rect class="text-line" x="40" y="93" width="420" height="7" rx="3" />
+      {#each pageCells(0) as cell}
+        <text class="label" x={cell.x + 1} y={cell.y - 4}>{cell.char}</text>
+        <rect class="box" x={cell.x} y={cell.y} width={CELL} height={CELL} />
+        {#each [BASELINE - CAP_HEIGHT, BASELINE - X_HEIGHT] as gy}
+          <line class="guide" x1={cell.x} x2={cell.x + CELL} y1={cell.y + (gy * CELL) / EM} y2={cell.y + (gy * CELL) / EM} />
+        {/each}
+        <line class="box" x1={cell.x} x2={cell.x + CELL} y1={cell.y + (BASELINE * CELL) / EM} y2={cell.y + (BASELINE * CELL) / EM} />
+      {/each}
+    </svg>
+  </button>
   <div class="text">
     <h2 id="paper-title">{t('paperTitle')}</h2>
     <p>{t('paperIntro')}</p>
@@ -141,10 +159,20 @@
 
 <style>
   .paper { margin-top: 22px; display: flex; flex-wrap: wrap; align-items: flex-start; }
-  .sheet-icon { width: 46px; flex: none; margin: 4px 16px 0 0; transform: rotate(-4deg); }
-  .sheet-icon .page { fill: var(--paper); stroke: var(--line-strong); stroke-width: 2; }
-  .sheet-icon rect { fill: var(--ink); }
-  .sheet-icon .pen { fill: none; stroke: var(--coral); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+  .sheet-preview {
+    flex: none; width: 92px; padding: 0; margin: 2px 18px 8px 0; border-radius: 3px; background: none;
+    transform: rotate(-3deg); box-shadow: 3px 3px 0 var(--mustard), 0 6px 16px rgba(30, 36, 48, 0.12);
+  }
+  .sheet-preview:not(:disabled):active { transform: rotate(-3deg) translate(1px, 1px); }
+  .sheet-preview svg { display: block; width: 100%; height: auto; border-radius: 3px; }
+  /* Always looks like printed paper, also in dark mode. */
+  .sheet-preview .page { fill: #fffdf8; }
+  .sheet-preview .block { fill: #1e2430; }
+  .sheet-preview .text-line { fill: #c9c4ba; }
+  .sheet-preview .text-line.dark { fill: #1e2430; }
+  .sheet-preview .label { font: 700 10px var(--font-ui); fill: #1e2430; }
+  .sheet-preview .box { fill: none; stroke: #b8b8b8; stroke-width: 1; }
+  .sheet-preview .guide { stroke: #d4d4d4; stroke-width: 0.8; stroke-dasharray: 3 3; }
   .text { flex: 1; min-width: 200px; }
   h2 { margin: 0 0 6px; font-size: 1.2rem; }
   p { margin: 0; line-height: 1.45; }
