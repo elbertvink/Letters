@@ -2,7 +2,7 @@
 import opentype from 'opentype.js';
 import { getStroke } from 'perfect-freehand';
 import polygonClipping from 'polygon-clipping';
-import { weighInk } from './inkweight.js';
+import { weighInk, weighInkRings } from './inkweight.js';
 
 // Drawing box is 1000 x 1000 units, same as the font's unitsPerEm.
 export const EM = 1000;
@@ -110,6 +110,8 @@ export function outlineToSvg(pts) {
  * overlaps show up as white gaps where the fill rule cancels out.
  */
 export function glyphRings(strokes, style = DEFAULT_STYLE, ink = []) {
+  // Only ink from a photo: its outlines are already clean (no overlaps), so they need no merging.
+  if (!strokes.length && Array.isArray(ink) && ink.length) return weighInkRings(ink, style.weight ?? 1);
   const polys = strokes
     .map((s) => strokeOutline(s, style))
     .filter((o) => o.length >= 3)
