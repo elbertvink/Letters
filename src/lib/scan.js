@@ -5,7 +5,7 @@
 // Images here are grayscale: { width, height, data } with one value per pixel, 0 (black) to 255 (white).
 import polygonClipping from 'polygon-clipping';
 import { MARKERS, MARKER, CELL, CODE_SLOTS, CODE_SIZE, PAPER_SPOT, PAGE_W, PAGE_H, pageCells, pageFromBits } from './sheet.js';
-import { EM } from './font.js';
+import { EM, BASELINE, X_HEIGHT, CAP_HEIGHT } from './font.js';
 
 /** Grayscale from RGBA pixels (canvas ImageData). */
 export function toGray({ width, height, data }) {
@@ -287,6 +287,7 @@ export function locatePage(img) {
 // ---- From box to outlines ----
 
 const ISO = 0.55; // ink is darker than 55% of the local paper brightness
+const LINE_DARKEST = 0.3; // a printed guide line is never as dark as pen ink
 const SIZE = 320; // pixels per box side when the box is straightened
 
 /**
@@ -357,7 +358,37 @@ export function boxField(img, H, cell, size = SIZE) {
       field[py * size + px] = raw[py * size + px] / p;
     }
   }
+  eraseGuideLines(field, size);
   return field;
+}
+
+// The printed guide lines (cap height, x-height, baseline), in drawing units.
+const GUIDES = [BASELINE - CAP_HEIGHT, BASELINE - X_HEIGHT, BASELINE];
+
+/**
+ * Some printers and cameras make the light grey guide lines dark enough to pass for ink. Along each line,
+ * a dark run that is only as thick as the printed line, and not as dark as real ink, is paper again.
+ * Strokes that cross the line are much thicker there, so they stay.
+ */
+function eraseGuideLines(field, size) {
+  const band = Math.ceil(size * 0.02);
+  const thin = Math.max(3, Math.round(size * 0.022));
+  for (const g of GUIDES) {
+    const ly = Math.round((g / EM) * size - 0.5);
+    for (let x = 0; x < size; x++) {
+      for (let y = Math.max(0, ly - band); y <= Math.min(size - 1, ly + band); y++) {
+        if (field[y * size + x] >= ISO) continue;
+        let top = y;
+        let bot = y;
+        while (top > 0 && field[(top - 1) * size + x] < ISO) top--;
+        while (bot < size - 1 && field[(bot + 1) * size + x] < ISO) bot++;
+        let darkest = 1;
+        for (let k = top; k <= bot; k++) darkest = Math.min(darkest, field[k * size + x]);
+        if (bot - top + 1 <= thin && darkest > LINE_DARKEST) for (let k = top; k <= bot; k++) field[k * size + x] = 1;
+        y = bot;
+      }
+    }
+  }
 }
 
 /**
@@ -413,6 +444,29 @@ export function traceContours(field, size, iso = ISO) {
   return rings;
 }
 
+/** A flat sliver lying on a guide line: a leftover of the printed line, not handwriting. */
+function isLinePiece(ring, size, thin) {
+  let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
+  for (const [x, y] of ring) {
+    x0 = Math.min(x0, x); x1 = Math.max(x1, x);
+    y0 = Math.min(y0, y); y1 = Math.max(y1, y);
+  }
+  const h = y1 - y0;
+  if (h > thin || x1 - x0 < h * 3) return false;
+  const mid = ((y0 + y1) / 2 + 0.5) / size * EM;
+  return GUIDES.some((g) => Math.abs(mid - g) < EM * 0.02);
+}
+
+/**
+ * Removes leftover pieces of printed guide lines from ink that was read before this check existed.
+ * @param {any[]} ink  multipolygon in drawing units
+ */
+export function dropLinePieces(ink) {
+  if (!Array.isArray(ink)) return ink;
+  const thin = EM * 0.022 + EM / SIZE; // the same limit as when reading, in drawing units
+  return ink.filter((polygon) => !isLinePiece(polygon[0].map(([x, y]) => [(x * SIZE) / EM - 0.5, (y * SIZE) / EM - 0.5]), SIZE, (thin * SIZE) / EM));
+}
+
 /** Fewer points along a closed ring, keeping its shape within the tolerance (Ramer-Douglas-Peucker). */
 export function simplifyRing(ring, tol) {
   if (ring.length < 8) return ring;
@@ -460,8 +514,9 @@ export function boxInk(field, size = SIZE) {
   if (dark < size * size * 0.0008) return [];
   const unit = EM / size;
   const minArea = 40; // pixels²: dust and specks
+  const thin = Math.max(3, Math.round(size * 0.022)) + 1;
   const rings = traceContours(field, size)
-    .filter((r) => Math.abs(polyArea(r)) >= minArea)
+    .filter((r) => Math.abs(polyArea(r)) >= minArea && !isLinePiece(r, size, thin))
     .map((r) => simplifyRing(r, 0.45).map(([x, y]) => [Math.round((x + 0.5) * unit * 10) / 10, Math.round((y + 0.5) * unit * 10) / 10]))
     .filter((r) => r.length >= 3);
   if (!rings.length) return [];
