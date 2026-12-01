@@ -2,6 +2,7 @@
 import opentype from 'opentype.js';
 import { getStroke } from 'perfect-freehand';
 import polygonClipping from 'polygon-clipping';
+import { weighInk } from './inkweight.js';
 
 // Drawing box is 1000 x 1000 units, same as the font's unitsPerEm.
 export const EM = 1000;
@@ -114,7 +115,8 @@ export function glyphRings(strokes, style = DEFAULT_STYLE, ink = []) {
     .filter((o) => o.length >= 3)
     .map((o) => [[...o.map(([x, y]) => [x, y]), [o[0][0], o[0][1]]]]);
   // Ink from a photographed template (see scan.js) is already a clean multipolygon in the same coordinates.
-  if (Array.isArray(ink)) polys.push(...ink);
+  // Light and Bold move its outline in or out, as much as the pen size changes for drawn letters.
+  if (Array.isArray(ink)) polys.push(...weighInk(ink, style.weight ?? 1));
   if (!polys.length) return [];
   let merged;
   try {
