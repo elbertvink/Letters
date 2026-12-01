@@ -5,7 +5,7 @@
   import { t } from '../../lib/i18n.svelte.js';
   import { project, hasInk } from '../../lib/project.svelte.js';
 
-  let { family = '', ready = true, text = $bindable(''), missing = 0, total = 0, onsvg = null } = $props();
+  let { family = '', ready = true, updating = false, text = $bindable(''), missing = 0, total = 0, onsvg = null } = $props();
   // Show the text only once the font is there and every tile has been fitted (two frames later).
   let shown = $state(false);
   $effect(() => {
@@ -110,7 +110,7 @@
   }
 </script>
 
-<div class="board" class:loading={!shown} style:--mb-font={fontFamily}>
+<div class="board" class:loading={!shown} class:updating={shown && updating} style:--mb-font={fontFamily}>
   <!-- Your text: type here and every tile below follows. Same paper style as the type scale. -->
   <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
   <div class="tile paper-tile write" onclick={(e) => !e.target.closest('button') && field?.focus()}>
@@ -180,6 +180,10 @@
 
 
 <style>
+  /* A soft breathing while a new weight is being worked out, so the wait reads as progress. */
+  .board.updating { animation: refreshing 0.9s ease-in-out 0.15s infinite alternate; }
+  @keyframes refreshing { from { opacity: 1; } to { opacity: 0.55; } }
+  @media (prefers-reduced-motion: reduce) { .board.updating { animation: none; opacity: 0.7; } }
   /* Straight rows of one or two images; in a row of two both get the same height. */
   .board { display: flex; flex-direction: column; }
   .row { display: flex; }
