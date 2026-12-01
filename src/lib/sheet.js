@@ -107,9 +107,9 @@ function pageContent(page, chars, texts) {
     text(char, x + 1, y - 4, 10, 'F2');
     // Light guide lines (cap height, x-height, baseline), the same as in the drawing screen.
     const s = CELL / EM;
-    ops.push('0.5 w 0.8 G [2 2] 0 d');
+    ops.push('0.5 w 0.84 G [2 2] 0 d');
     for (const ly of [BASELINE - CAP_HEIGHT, BASELINE - X_HEIGHT]) ops.push(`${n(x)} ${n(fy(y + ly * s))} m ${n(x + CELL)} ${n(fy(y + ly * s))} l S`);
-    ops.push('[] 0 d 0.7 w 0.72 G');
+    ops.push('[] 0 d 0.6 w 0.78 G');
     ops.push(`${n(x)} ${n(fy(y + BASELINE * s))} m ${n(x + CELL)} ${n(fy(y + BASELINE * s))} l S`);
     ops.push(`${n(x)} ${n(fy(y + CELL))} ${n(CELL)} ${n(CELL)} re S`);
   }
