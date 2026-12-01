@@ -71,9 +71,22 @@ export function addStroke(char, stroke) {
 
 export function undoStroke(char) {
   const g = project.glyphs[char];
-  if (!g?.strokes.length) return;
+  if (!g?.strokes?.length) return;
   g.strokes.pop();
-  if (!g.strokes.length) delete project.glyphs[char];
+  if (!hasInk(g)) delete project.glyphs[char];
+  save();
+}
+
+/** True when a letter has anything on it: drawn strokes or ink from a photographed template. */
+export function hasInk(g) {
+  return Boolean(g && (g.strokes?.length || g.ink?.length));
+}
+
+/** Puts letters read from a photo into the project; they replace what was there before. */
+export function setScanned(letters) {
+  for (const { char, ink } of letters) {
+    if (ink?.length) project.glyphs[char] = { strokes: [], ink };
+  }
   save();
 }
 
@@ -83,7 +96,7 @@ export function clearGlyph(char) {
 }
 
 export function drawnCount() {
-  return Object.values(project.glyphs).filter((g) => g.strokes?.length).length;
+  return Object.values(project.glyphs).filter(hasInk).length;
 }
 
 export function exportJson() {

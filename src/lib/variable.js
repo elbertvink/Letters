@@ -23,7 +23,7 @@ export function buildVariableFont(familyName, glyphs, { taper = true, straighten
   // Compatible contours per character, for each master (Light, Regular, Bold).
   const masters = new Map();
   for (const [char, g] of Object.entries(glyphs)) {
-    const m = compatibleMasters(g.strokes || [], weights, { taper, straighten });
+    const m = compatibleMasters(g.strokes || [], weights, { taper, straighten }, g.ink);
     if (m) masters.set(char.codePointAt(0), m);
   }
 
@@ -55,8 +55,18 @@ export function buildVariableFont(familyName, glyphs, { taper = true, straighten
 }
 
 /** Outlines for each weight with identical point structure, or null when a letter has no ink. */
-function compatibleMasters(strokes, weights, style) {
+function compatibleMasters(strokes, weights, style, ink = []) {
   const perWeight = weights.map(() => []);
+  // Ink from a photo has one fixed shape: the same contours in every master, so it keeps its thickness.
+  for (const polygon of Array.isArray(ink) ? ink : []) {
+    polygon.forEach((closed, k) => {
+      let ring = closed.slice(0, -1).map(([x, y]) => [x, BASELINE - y]);
+      if (ring.length < 3) return;
+      // TrueType: outer contours clockwise (negative area with y up), holes the other way.
+      if (k === 0 ? area(ring) > 0 : area(ring) < 0) ring = ring.reverse();
+      perWeight.forEach((list) => list.push(ring));
+    });
+  }
   for (const stroke of strokes) {
     const outlines = weights.map((weight) => strokeOutline(stroke, { ...style, weight }));
     if (outlines.some((o) => o.length < 3)) continue;

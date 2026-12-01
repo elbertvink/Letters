@@ -3,7 +3,7 @@
   // card, paper or open space, and is sized to fit that frame exactly.
 
   import { t } from '../../lib/i18n.svelte.js';
-  import { strokesOf } from '../../lib/project.svelte.js';
+  import { project, hasInk } from '../../lib/project.svelte.js';
 
   let { family = '', ready = true, text = $bindable(''), missing = 0, total = 0, onsvg = null } = $props();
   // Show the text only once the font is there and every tile has been fitted (two frames later).
@@ -40,7 +40,7 @@
   const runs = $derived.by(() => {
     const out = [];
     for (const ch of Array.from(text)) {
-      const todo = !/\s/.test(ch) && !strokesOf(ch).length;
+      const todo = !/\s/.test(ch) && !hasInk(project.glyphs[ch]);
       const last = out[out.length - 1];
       if (last && last.todo === todo) last.s += ch;
       else out.push({ s: ch, todo });

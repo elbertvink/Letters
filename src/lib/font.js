@@ -108,11 +108,13 @@ export function outlineToSvg(pts) {
  * Stroke outlines can overlap each other and even themselves; without a real union those
  * overlaps show up as white gaps where the fill rule cancels out.
  */
-export function glyphRings(strokes, style = DEFAULT_STYLE) {
+export function glyphRings(strokes, style = DEFAULT_STYLE, ink = []) {
   const polys = strokes
     .map((s) => strokeOutline(s, style))
     .filter((o) => o.length >= 3)
     .map((o) => [[...o.map(([x, y]) => [x, y]), [o[0][0], o[0][1]]]]);
+  // Ink from a photographed template (see scan.js) is already a clean multipolygon in the same coordinates.
+  if (Array.isArray(ink)) polys.push(...ink);
   if (!polys.length) return [];
   let merged;
   try {
@@ -139,13 +141,13 @@ function signedArea(pts) {
 }
 
 /** One SVG path for a whole letter. */
-export function glyphSvg(strokes, style = DEFAULT_STYLE) {
-  return glyphRings(strokes, style).map(outlineToSvg).join('');
+export function glyphSvg(strokes, style = DEFAULT_STYLE, ink = []) {
+  return glyphRings(strokes, style, ink).map(outlineToSvg).join('');
 }
 
 /** Builds an opentype.js glyph from the strokes of one character. */
-function buildGlyph(char, strokes, style) {
-  const rings = glyphRings(strokes, style);
+function buildGlyph(char, strokes, style, ink) {
+  const rings = glyphRings(strokes, style, ink);
   if (!rings.length) return null;
 
   let minX = Infinity;
@@ -187,7 +189,7 @@ export const VARIANTS = { Light: { weightClass: 300 }, Regular: { weightClass: 4
 
 /**
  * @param {string} familyName
- * @param {Record<string, {strokes: any[]}>} glyphs  keyed by character
+ * @param {Record<string, {strokes: any[], ink?: any[]}>} glyphs  keyed by character; ink: outlines from a photo
  * @param {{style?: object, variant?: 'Light'|'Regular'|'Bold'}} [options]
  * @returns {opentype.Font}
  */
@@ -198,7 +200,7 @@ export function buildFont(familyName, glyphs, { style = DEFAULT_STYLE, variant =
   ];
   for (const [char, g] of Object.entries(glyphs)) {
     if (char === ' ') continue;
-    const glyph = buildGlyph(char, g.strokes || [], style);
+    const glyph = buildGlyph(char, g.strokes || [], style, g.ink);
     if (glyph) list.push(glyph);
   }
   const v = VARIANTS[variant] ?? VARIANTS.Regular;
