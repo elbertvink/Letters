@@ -2,7 +2,7 @@
 
 **English** · [Nederlands](#nederlands)
 
-**Demo:** [elbertvink.github.io/Letters](https://elbertvink.github.io/Letters/)
+**Demo:** [birdseye.studio/tools/letters](https://birdseye.studio/tools/letters/)
 
 ![Letters – een handgeschreven hoofdletter A op het tekenscherm](screenshot.png)
 
