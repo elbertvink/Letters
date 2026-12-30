@@ -4,6 +4,8 @@
 
 **Demo:** [elbertvink.github.io/Letters](https://elbertvink.github.io/Letters/)
 
+![Letters – een handgeschreven hoofdletter A op het tekenscherm](screenshot.png)
+
 ## English
 
 **Make a font from your own handwriting.** Draw your letters with your finger or a pen on your phone or tablet (or with the mouse), try the result right away, and download a real font (TTF or OTF) that works in Word, Pages, Canva and almost any other app.
