@@ -18,7 +18,7 @@
 - Installable as an app (PWA) and usable offline.
 - Fully open source (AGPL-3.0-or-later). The fonts you make are yours.
 
-The app's interface is currently in Dutch.
+The app's interface is currently in English and Dutch.
 
 ### How it works
 
