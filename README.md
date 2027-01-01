@@ -4,7 +4,10 @@
 
 **Demo:** [birdseye.studio/tools/letters](https://birdseye.studio/tools/letters/)
 
-![Letters – een handgeschreven hoofdletter A op het tekenscherm](screenshot.png)
+<p align="center">
+  <img src="screenshot.png" width="70%" alt="Letters – een handgeschreven hoofdletter A op het tekenscherm">
+  <img src="screenshot-iphone.png" width="25%" alt="Letters – het startscherm in Safari op een iPhone 16 Pro">
+</p>
 
 ## English
 
